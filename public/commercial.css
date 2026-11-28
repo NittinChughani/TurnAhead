@@ -7,6 +7,3 @@
 
 .plan-first-total{margin:0;padding:12px 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:700;line-height:1.5}
 
-/* Keep pricing navigation complete, including at narrow breakpoints. */
-.pricing-marketing .nav-links a[aria-current="page"]{color:var(--blue)}
-@media(max-width:1050px){.pricing-marketing .site-header .nav.shell{flex-wrap:wrap;gap:12px}.pricing-marketing .nav-links{display:flex;flex-wrap:wrap;order:3;width:100%;justify-content:center;gap:12px}.pricing-marketing .nav-links a{white-space:nowrap}.pricing-marketing .nav-links a:first-child{display:inline-block}}
