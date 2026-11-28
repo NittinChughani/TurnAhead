@@ -1,9 +1,9 @@
 {
   "name": "turnahead-web",
-  "version": "4.0.3",
+  "version": "4.1.3",
   "private": true,
   "type": "module",
-  "description": "TurnAhead v3.3 development candidate",
+  "description": "TurnAhead walk-in queue management demonstration",
   "scripts": {
     "test": "node --test test/*.test.js",
     "check": "for file in public/*.js; do node --check \"$file\" || exit 1; done",
