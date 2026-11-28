@@ -492,3 +492,8 @@
 @media(max-width:590px){.workspace .nav-actions{position:relative}.workspace .account-menu{position:static}.workspace .account-panel{right:0;top:calc(100% + 12px)}}
 
 .login-password-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.login-password-actions .btn{font-size:.84rem;min-height:34px}.plan-card .btn.full{margin-top:12px}
+
+/* Shared public information navigation and searchable help categories. */
+.public-marketing .nav-links a[aria-current="page"],.public-marketing .v33-footer-links a[aria-current="page"]{color:var(--blue)}
+@media(max-width:1050px){.public-marketing .site-header .nav.shell{flex-wrap:wrap;gap:12px}.public-marketing .nav-links{display:flex;flex-wrap:wrap;order:3;width:100%;justify-content:center;gap:12px}.public-marketing .nav-links a{white-space:nowrap}.public-marketing .nav-links a:first-child{display:inline-block}}
+#help-faq .help-category{margin:28px 0 34px}#help-faq .help-category h2{font-size:clamp(18px,2.5vw,24px);letter-spacing:-.025em;margin:0 0 12px}#help-faq [hidden],#help-empty[hidden]{display:none!important}#help-empty{padding:18px;border:1px solid var(--line);border-radius:12px;color:var(--muted);background:var(--paper)}
