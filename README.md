@@ -1,4 +1,4 @@
-> **v3.2.0 release candidate:** security emulator tests, connection-aware reception operations, private-session cleanup, and operator-only retention tooling. No new Firestore permissions or paid service. See [security and reliability guide](docs/V32-SECURITY-RELIABILITY.md).
+> **Current release: v4.1.3 — portfolio demonstration and maintenance.** Managed-service workflows, separate staging, designated email/password access, branded TCC URLs and consistent public navigation. Not a certification of clinical or commercial launch readiness.
 
 <div align="center">
 
@@ -10,15 +10,15 @@
 
 **A smarter walk-in queue for hospitals and clinics.** A printed QR ticket, a clear place in line, and live updates from reception. No patient account or app installation.
 
-[![Version](https://img.shields.io/badge/Preview-v3.2.0-0D8478?style=for-the-badge)](docs/SETUP-GITHUB-PAGES-FIREBASE.md)
-[![Tests](https://img.shields.io/badge/Tests-unit%20and%20emulator-182D4C?style=for-the-badge)](test/)
+[![Version](https://img.shields.io/badge/Release-v4.1.3-0D8478?style=for-the-badge)](docs/SETUP-GITHUB-PAGES-FIREBASE.md)
+[![Tests](https://img.shields.io/badge/Tests-unit%2C%20emulator%20%26%20browser-182D4C?style=for-the-badge)](test/)
 [![Firebase](https://img.shields.io/badge/Realtime-Firestore-182D4C?style=for-the-badge&logo=firebase&logoColor=FFCA28)](https://firebase.google.com/)
 [![GitHub Pages](https://img.shields.io/badge/Hosting-GitHub%20Pages-182D4C?style=for-the-badge&logo=githubpages&logoColor=54E0BB)](https://pages.github.com/)
 [![MIT](https://img.shields.io/badge/License-MIT-182D4C?style=for-the-badge)](LICENSE)
 
-[**View website ↗**](https://nittinchughani.github.io/TurnAhead/) · [**How it works**](#01--the-walk-in-experience) · [**What's new in v2.5**](#02--reception-built-for-real-teams) · [**Deploy safely**](docs/SETUP-GITHUB-PAGES-FIREBASE.md) · [**Security**](SECURITY.md)
+[**View website ↗**](https://nittinchughani.github.io/TurnAhead/) · [**How it works**](#01--the-walk-in-experience) · [**Reception**](#02--reception-built-for-real-teams) · [**Deploy safely**](docs/SETUP-GITHUB-PAGES-FIREBASE.md) · [**Security**](SECURITY.md)
 
-<sub>**Release note:** v3.1.0 is the previous deployed release. v3.2.0 adds security/reliability safeguards; live authorization, privacy review, backup/restore and real-device acceptance remain separate gates.</sub>
+<sub>Existing screenshots are historical interface previews with fictional data, not current live records. The current release adds subscription and onboarding demonstrations, without altering the MIT license.</sub>
 
 </div>
 
@@ -64,7 +64,7 @@ The printed ticket now has a clear visual hierarchy for **queue number, patient,
 
 Doctor breaks pause **new issuance and calls for that doctor**, not other doctors. Staff may still complete an active ticket during the break. A department-wide pause/resume control remains available. Finishing a ticket requires selecting the **counter that called it**, which also permits staff handover at that counter.
 
-**Deployment note:** v2.5 introduces doctor lanes inside department queue/control documents. **Finish all v2.4 queues before migration**, ideally outside reception hours. Existing tickets and records are not deleted or renumbered.
+**Historical migration note:** v2.5 introduced doctor-specific lanes. Older deployment instructions are retained in the setup guide; do not apply legacy migration steps to a current workspace.
 
 ### Profile photos and staff identity (v2.5.2)
 
@@ -146,43 +146,33 @@ flowchart LR
 
 **Technology:** static HTML/CSS/vanilla JavaScript hosted on GitHub Pages, Firebase Authentication, Cloud Firestore and local SVG QR generation. Patient pages read their ticket via an unpredictable ID in the private URL; **sharing the link shares the patient name, doctor, room and status**. Do not enter diagnoses, prescriptions, ID numbers or other clinical data.
 
-**Performance and security limitations:** browser suspensions, networking and Firebase outages can delay alerts. Visible-page rechecks consume Firestore reads; high-volume concurrency needs load testing. Firestore rules are not yet emulator-validated, backup/retention tooling is not implemented, and a legal/privacy assessment is essential before processing real patient information.
+**Performance and security limitations:** browser suspensions, networking and Firebase outages can delay alerts. Visible-page rechecks consume Firestore reads; high-volume concurrency needs load testing. Firestore emulator tests and operator-only retention tooling exist; a verified recovery plan, load tests, independent security review and legal/privacy assessment are still required before processing real patient information.
 
-## Deploy v2.5 carefully
+## Current release and architecture
 
-**The code upgrade and its [`firestore.rules`](firestore.rules) must be coordinated.** The GitHub Pages site should remain on v2.4 until after the rules are verified.
+| Component | Purpose |
+|---|---|
+| [Public website](https://nittinchughani.github.io/TurnAhead/) | Open-source demonstration and portfolio; not commercial SaaS hosting |
+| [Pricing](https://nittinchughani.github.io/TurnAhead/pricing.html) | Demonstration of managed-service packages and plan selection |
+| [Help](https://nittinchughani.github.io/TurnAhead/help.html) | Searchable, categorized knowledge base |
+| TurnAhead Control Center (TCC) | Separate private operator application; approval, workspace activation, plan limits, invoice records, support and audit |
+| Staging | Isolated Firebase and Worker deployments for fictional data and regression tests |
 
-1. **Before migration:** finish current v2.4 patients, verify the designated owner, and back up Firestore. Existing active v2.4 lanes **do not migrate automatically** to the new doctor-specific flow.
-2. **Test** in the Firebase Emulator or a separate Firebase project: active/disabled staff, doctor membership, doctor immutability, atomic ticket/queue/archive updates, cross-hospital access and denied history reads.
-3. **Publish** the exact branch `firestore.rules` to the [TurnAhead Firebase project](https://console.firebase.google.com/project/turnahead-b34f9/firestore/rules) after verification. Test the existing v2.4 site still works.
-4. **Merge** the review PR to `main` only after the rules are active. Wait for GitHub Pages to deploy, then test two counters, two doctors and two different devices using **fictional** patient records.
-5. **Acceptance:** on Android and iPhone, test waiting → called → completed, waiting → called → skipped, device locking/unlocking, offline/reconnect, doctor break, midnight reset and concurrent Call next.
+Designated administrator/staff email/password sign-in and Firebase password reset are supported. Public registration uses verified email/password and requires review and activation before workspace access. Plan-specific links carry the selected package and cycle; no automatic payment collection is implemented. Existing unmanaged hospitals are not retroactively assigned limits. TCC and operational data are separated; operator credentials are never published here.
 
-More detail: [Firebase setup and v2.5 migration](docs/SETUP-GITHUB-PAGES-FIREBASE.md) · [Security/privacy notes](SECURITY.md).
+## Development and release checks
 
-## Run the project
+Use Node.js 22 and isolated Firebase emulators for development. Run `npm run check`, `npm test`, `npm run test:rules` and `npm run test:browser` with the dependencies and browsers installed by the repository CI workflows. Tests use fictional records. Review changes through pull requests; confirm the correct environment, rules and browser workflows before deployment. See [historical Firebase setup](docs/SETUP-GITHUB-PAGES-FIREBASE.md) and [security notes](SECURITY.md).
 
-```bash
-npm run check
-npm test
-```
+## Release history and remaining gates
 
-Node.js 22 is used only by developers running tests. Hospitals and patients use the hosted website. **63 unit/structural checks passing is not the same as real Firestore Rules Emulator testing or Safari end-to-end validation.**
+- v2.x: doctor-specific queues, reception counters, QR tickets, records, alerts and feedback.
+- v3.x: analytics, customization, connection awareness, security emulator and retention tools.
+- v4.x: managed-service demonstration, separate TCC, staging/production isolation and plan enforcement.
+- v4.1: designated email/password access and simplified TCC dashboard.
+- v4.1.1–v4.1.3: branded TCC hostname, pricing cleanup, shared navigation, categorized Help and documentation.
 
-## Roadmap
-
-- [x] **v2.4:** doctor directory, named QR tickets, dated patient history, admin/staff roles.
-- [x] **v2.5 implementation candidate:** doctor-specific queues, 12 reception counters, doctor pauses, real-time resync recovery, transaction regression tests and glass navigation.
-- [x] **v2.5.1 refinements in review:** rounded hiding-on-scroll navbar, original-logo blending, Chromium-rendered dark README screenshots and private issuance receptionist/counter history.
-- [ ] **v2.5 deployment gate:** real Firebase Rules Emulator, iOS/Android two-device verification, load and recovery tests.
-- [x] **v2.6:** near-turn alerts, missed-turn recall, English-only experience, voice announcements and private patient feedback.
-- [x] **v3.0 candidate:** operational analytics, satisfaction trends, aggregate PDF/CSV reports.
-- [x] **v3.1 candidate:** hospital logo and accent, printed-ticket note, operating hours, counter preferences, board layout and setup checklist.
-- [x] **v3.2 candidate:** security emulator suite, connection-aware operations, operator retention tool, backup/restore guide, synthetic queue tests and accessibility improvements.
-- [ ] **Production validation:** staging load, real-device checks, privacy audit and verified backup/restore.
-- [ ] **v3.3:** documentation refresh and validated pilot/launch.
-
-**TurnAhead is a queue-management pilot, not a medical record system or appointment-booking product.** Production use requires access/privacy audits, monitoring, backups, retention procedures, a real pilot, and independent security review.
+**Maintenance status:** functional portfolio demonstration. Live verification of email delivery and registration-to-activation, suitable commercial hosting, access/privacy review, operational monitoring, load testing and tested recovery remain separate gates. GitHub Pages is not suitable for operating commercial SaaS; review its [usage limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Never use actual patient data in demos. TurnAhead is not a medical record system or emergency service. An authorized adult operator and responsible healthcare organization must review any real deployment.
 
 ---
 
