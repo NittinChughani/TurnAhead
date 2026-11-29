@@ -86,3 +86,33 @@
 @media(max-width:850px){.ta-explorer-content,.ta-trust-section{grid-template-columns:1fr}.ta-explorer-art{min-height:320px}.ta-explorer-copy{padding:28px}.ta-explorer-controls{flex-wrap:wrap}.ta-hero-frame:before{display:none}.ta-trust-intro{max-width:100%}}
 @media(max-width:590px){.ta-landing .hero{gap:36px}.ta-landing .hero-visual{border-radius:20px}.ta-process .step-card{padding:20px;border-right:0;border-bottom:1px solid var(--line)}.ta-process .step-card:last-child{border-bottom:0}.ta-trust-grid,.ta-fallback{grid-template-columns:1fr}.ta-trust-grid article{border-right:0}.ta-trust-grid article:nth-last-child(2){border-bottom:1px solid var(--line)}.ta-explorer-content{min-height:0}.ta-explorer-copy{padding:22px 14px}.ta-explorer-art{padding:20px 10px;min-height:300px}.ta-explorer-controls{padding:15px 10px}.ta-demo-qr{margin:auto}.ta-landing-heading{margin-bottom:26px}#landing-interactions>nav button{padding-inline:8px;min-width:0}#landing-interactions>nav button span{font-size:11px;white-space:nowrap}.ta-plan-rail{flex-direction:column;align-items:flex-start}.ta-preview-console{padding:16px}.ta-preview-metrics>div{padding:10px 5px}.ta-preview-metrics small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){#landing-interactions *,#landing-interactions *::before,#landing-interactions *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+/* Keep projected Motion layouts inside the responsive landing section, including
+   exiting popLayout children during a viewport resize. Size the real content
+   rather than hiding overflow on the document. */
+.ta-landing main,.ta-landing main>section,.ta-landing .shell {min-width:0;max-width:100%}
+.ta-landing .shell {width:100%;max-width:1232px}
+.ta-experience>.shell,.ta-trust-section,.ta-plan-rail {box-sizing:border-box}
+#landing-interactions {position:relative;width:100%;contain:inline-size;overflow-x:clip}
+#landing-interactions>nav {width:100%;min-width:0;position:relative;overflow:clip}
+#landing-interactions>nav button {min-width:0;max-width:100%;border:0;background:transparent}
+.ta-explorer-frame,.ta-explorer-content,.ta-explorer-controls,.ta-explorer-copy,.ta-demo-qr {position:relative;min-width:0;max-width:100%;box-sizing:border-box}
+.ta-explorer-content {grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+.ta-explorer-controls>div {min-width:0;max-width:100%}
+.ta-demo-qr [data-watermelon-component="show-qr"] {position:relative;min-width:0;max-width:100%}
+.ta-demo-qr [data-watermelon-component="show-qr"]>div {position:relative;max-width:100%;box-sizing:border-box}
+.ta-demo-qr [data-watermelon-component="show-qr"] button {min-width:0}
+.ta-trust-section {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.ta-trust-grid article,.ta-plan-rail>div {min-width:0;overflow-wrap:anywhere}
+@media(max-width:850px){
+ .ta-explorer-content,.ta-trust-section{grid-template-columns:minmax(0,1fr)}
+ .ta-landing .hero{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:590px){
+ .ta-process .steps-grid,.ta-trust-grid,.ta-fallback {grid-template-columns:minmax(0,1fr)}
+ #landing-interactions>nav button {flex:1 1 0;padding-inline:4px}
+ #landing-interactions>nav button span {white-space:normal;line-height:1.15}
+ .ta-queue-actions .btn {max-width:100%;white-space:normal}
+ .ta-demo-qr [data-watermelon-component="show-qr"] svg {max-width:100%}
+ .ta-plan-rail>a {max-width:100%;white-space:normal}
+}

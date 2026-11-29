@@ -24,6 +24,30 @@ test('custom landing uses actual Watermelon animated components, not the importe
  await expect(page.locator('[data-ticket-3d]')).toHaveClass(/ticket-interactive/);
  await page.setViewportSize({width:390,height:844});
  await expect(tabs).toBeVisible();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+ const bounds=await host.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(391);
  expect(errors).toEqual([]);
+});
+
+test('landing fits a mobile-first viewport while switching roles and opening the QR',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/index.html');
+ const host=page.locator('#landing-interactions');
+ await expect(host).toHaveAttribute('data-ready','true');
+ const fit=async()=>{
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  for(const locator of [host,host.locator('[data-watermelon-component=continuous-tabs]'),host.locator('.ta-explorer-frame')]){
+   const b=await locator.boundingBox();expect(b.x).toBeGreaterThanOrEqual(0);expect(b.x+b.width).toBeLessThanOrEqual(391);
+  }
+ };
+ await fit();
+ await host.getByRole('button',{name:'Public board',exact:true}).click();
+ await expect(host.getByRole('heading',{name:'Clear information, shared.'})).toBeVisible();
+ await fit();
+ await host.getByRole('button',{name:'Show demo QR'}).click();
+ await expect(host.getByRole('button',{name:'Close demo QR'})).toBeVisible();
+ await fit();
+ await host.getByRole('button',{name:'Close demo QR'}).click();
+ await expect(host.getByRole('button',{name:'Show demo QR'})).toBeVisible();
+ await fit();
 });

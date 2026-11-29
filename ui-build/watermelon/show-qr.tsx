@@ -67,7 +67,7 @@ export const ShowQr = ({
           }}
           className="overflow-hidden rounded-[24px] bg-muted border border-border"
         >
-          <div ref={ref} className="">
+          <div ref={ref} className="relative">
             <AnimatePresence mode="popLayout" initial={false}>
               {!isExpanded ? (
                 <motion.button
@@ -113,7 +113,7 @@ export const ShowQr = ({
 
                   <div className="flex w-full items-center gap-2">
                     <motion.button type="button" aria-label={isCopied?"Copied demo link":"Copy demo link"}
-                      className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-gray-200 bg-white p-2 text-lg font-medium dark:border-white/10 dark:bg-neutral-950"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-gray-200 bg-white p-2 text-sm font-medium dark:border-white/10 dark:bg-neutral-950"
                       onClick={async () => {
                         try { await navigator.clipboard.writeText(value); setIsCopied(true);setCopyError(false);onCopy?.(); } catch {setCopyError(true);}
                       }}
@@ -163,7 +163,7 @@ const AnimatedText = ({
   const activeText = isCopied ? to : from;
 
   return (
-    <div className="flex text-lg tracking-tight will-change-transform">
+    <div className="relative flex text-sm tracking-tight will-change-transform">
       <AnimatePresence mode="popLayout" initial={false}>
         {activeText.split('').map((char, index) => {
           const displayChar = char === ' ' ? '\u00A0' : char;
