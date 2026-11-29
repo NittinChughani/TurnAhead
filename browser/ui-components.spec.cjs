@@ -1,12 +1,29 @@
 const {test,expect}=require('@playwright/test');
-test('built landing uses actual Watermelon Feature 1 without changing the ticket',async({page})=>{
+test('custom landing uses actual Watermelon animated components, not the imported feature block',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/index.html');
- const feature=page.locator('[data-watermelon-component=feature-1]');
- await expect(feature).toBeVisible();
- await expect(feature.getByText('Live patient tracking',{exact:true})).toBeVisible();
- await expect(feature.locator('[data-slot=card]')).toHaveCount(5);
+ const host=page.locator('#landing-interactions');
+ await expect(host).toHaveAttribute('data-ready','true');
+ await expect(page.locator('[data-watermelon-component=feature-1]')).toHaveCount(0);
+ await expect(page.locator('#landing-fallback')).toBeHidden();
+ const tabs=host.locator('[data-watermelon-component=continuous-tabs]');
+ await expect(tabs).toBeVisible();
+ await expect(host.getByText('3 ahead',{exact:true})).toBeVisible();
+ await host.getByRole('button',{name:'Advance sample queue'}).click();
+ await expect(host.getByText('2 ahead',{exact:true})).toBeVisible();
+ await tabs.getByRole('button',{name:'Reception',exact:true}).click();
+ await expect(host.getByRole('heading',{name:'Keep every counter moving.'})).toBeVisible();
+ await tabs.getByRole('button',{name:'Admin',exact:true}).click();
+ await expect(host.getByRole('heading',{name:'See the bigger picture.'})).toBeVisible();
+ await tabs.getByRole('button',{name:'Public board',exact:true}).click();
+ await expect(host.getByRole('heading',{name:'Clear information, shared.'})).toBeVisible();
+ await host.getByRole('button',{name:'Show demo QR'}).click();
+ await expect(host.locator('[data-watermelon-component=show-qr] svg[viewBox]').first()).toBeVisible();
+ await host.getByRole('button',{name:'Close demo QR'}).click();
+ await expect(host.getByRole('button',{name:'Show demo QR'})).toBeVisible();
  await expect(page.locator('[data-ticket-3d]')).toHaveClass(/ticket-interactive/);
  await page.setViewportSize({width:390,height:844});
- await expect(feature).toBeVisible();
+ await expect(tabs).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+ expect(errors).toEqual([]);
 });

@@ -1,6 +1,9 @@
-# Original UI component integration
+# TurnAhead UI integration
 
-- Watermelon UI Feature 1, adapted from https://github.com/WatermelonCorp/watermelon-platform/tree/f79dc8fa1aa60088b32953ea3b402e05514664f5/src/data/contents/blocks/feature/feature-1, MIT. Actual upstream Card, CardContent and utility source retained. Marketing copy and colors adapted to existing TurnAhead features. Static HTML generated at deployment; the 3D ticket is not changed.
-- Bklit UI, MIT, pinned to https://github.com/bklit/bklit-ui/tree/76299da6981e2494836be5ce842720a7fb057891. Actual upstream BarChart, Bar, LineChart, Line, Grid, axes and ChartTooltip are bundled by esbuild. No runtime CDN or external data request. Chart enhancement is scoped to authorized report results. Native fallback stays for sparse line data and one-point lines, to avoid treating missing samples as zero. Existing tables, permissions and exports are unchanged.
-- Build: from a clean checkout, npm install --prefix ui-build --no-package-lock, then node ui-build/build.mjs. This generates public/vendor assets and statically renders the homepage in the working tree. CI uses a clean checkout; do not commit generated output. Direct static serving without the build retains existing homepage and native chart fallbacks.
-- Browser and Pages workflows build the same pinned UI sources. Tailwind utilities are scoped and preflight is not loaded. Licenses are included in the deployment.
+The landing page is original TurnAhead HTML/CSS, not an imported Watermelon template. The prior Feature 1 block was removed. The Watermelon Landing 01 source was studied for page rhythm, shared section spacing, strong headings, framed product visuals, and spring-based interaction.
+
+Actual Watermelon animated components are sourced from https://github.com/WatermelonCorp/watermelon-platform/tree/f79dc8fa1aa60088b32953ea3b402e05514664f5/src/data/contents/animated-components (MIT): Continuous Tabs, Show QR, Labeled Progress Indicator and Shimmer Button. Adaptations: role selector with theme and focus styles, accessible QR disclosure with the real public demo URL, controlled sample queue progress rather than cycling labels, and semantic shimmer link. Preview data is explicitly fictional and no private data is loaded. Existing 3D ticket and navigation remain separate. Static fallback is retained.
+
+Bklit remains pinned to https://github.com/bklit/bklit-ui/tree/76299da6981e2494836be5ce842720a7fb057891. Actual upstream chart components are bundled locally; sparse-line fallback preserves missing values. Permissions and exports are unchanged.
+
+Build from a clean checkout: npm install --prefix ui-build --no-package-lock, then node ui-build/build.mjs. Browser and Pages workflows build the same sources. No runtime CDN or global preflight; MIT notices accompany bundles.
