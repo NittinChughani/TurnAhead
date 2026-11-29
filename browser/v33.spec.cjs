@@ -12,7 +12,7 @@ test('demo issuance, FIFO call, completion and pause without Firebase',async({pa
 });
 test('public mobile navigation and help search',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto('/index.html');await expect(page.getByRole('link',{name:'Try interactive demo'})).toBeVisible();
+ await page.goto('/index.html');await expect(page.getByRole('link',{name:'See how it works'})).toBeVisible();
  await page.goto('/help.html');await page.locator('#help-search').fill('print');await expect(page.locator('#help-count')).toHaveText('1 matching topic');await expect(page.getByText('How do I print a QR ticket?')).toBeVisible();
  await expect(page.getByText('Who can see patient history?')).toBeHidden();
  await page.goto('/privacy.html');await expect(page.getByRole('heading',{name:'Privacy information'})).toBeVisible();
