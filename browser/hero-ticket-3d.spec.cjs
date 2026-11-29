@@ -65,3 +65,22 @@ test('ticket interaction is not loaded on other public pages',async({page})=>{
  await expect(page.locator('script[src*="hero-ticket-3d"]')).toHaveCount(0);
  await expect(page.locator('[data-ticket-3d]')).toHaveCount(0);
 });
+
+test('compact hero fits desktop and mobile without removing ticket controls',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ for(const [width,height,maxHero,maxStage,maxFont] of [[1440,900,740,350,80],[1280,720,660,320,68],[390,844,660,292,54]]){
+  await page.setViewportSize({width,height});
+  await page.goto('/index.html');
+  const hero=page.locator('.ta-hero-stage'),stage=hero.locator('.hero-visual'),ticket=stage.locator('[data-ticket-3d]');
+  await expect(ticket).toHaveClass(/ticket-interactive/);
+  const sizes=await hero.evaluate(el=>({height:el.getBoundingClientRect().height,stage:el.querySelector('.hero-visual').getBoundingClientRect().height,font:parseFloat(getComputedStyle(el.querySelector('h1')).fontSize)}));
+  expect(sizes.height).toBeLessThanOrEqual(maxHero);
+  expect(sizes.stage).toBeLessThanOrEqual(maxStage);
+  expect(sizes.font).toBeLessThanOrEqual(maxFont);
+  const a=await stage.boundingBox(),b=await ticket.boundingBox();
+  expect(b.y).toBeGreaterThan(a.y);expect(b.y+b.height).toBeLessThan(a.y+a.height);
+  await expect(hero.getByRole('link',{name:'Try interactive demo'})).toBeVisible();
+  await expect(hero.getByRole('button',{name:'Reset view'})).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+ }
+});
