@@ -74,3 +74,69 @@
 
 /* Retain the exact shared navigation and footer destinations in the new layout. */
 .ta-landing .ta-footer .v33-footer-links{align-items:flex-start;justify-content:flex-start;flex-direction:column;flex-wrap:nowrap;gap:13px}
+
+/* Compact hero: preserve centered composition, but reduce the vertical footprint
+   and size the actual ticket surfaces (not a scaled-down interactive hit target). */
+.ta-landing .hero.ta-hero-stage{padding:clamp(20px,2.2vw,30px) 0 12px}
+.ta-hero-stage .hero-copy h1{font-size:clamp(46px,4.6vw,64px);line-height:1.02;letter-spacing:-.065em;margin:10px 0 10px}
+.ta-hero-stage .hero-copy>p{font-size:15px;line-height:1.6;max-width:610px}
+.ta-hero-stage .hero-actions{margin-top:14px;gap:20px}
+.ta-hero-stage .hero-actions .btn{min-height:44px;padding-inline:23px}
+.ta-stage-wrap{margin-top:18px;max-width:860px!important}
+.ta-hero-stage .hero-visual{height:320px;border-radius:25px}
+.ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:230px;height:230px;top:42px;border-radius:15px}
+.ta-hero-stage .ticket-face{padding:16px}
+.ta-hero-stage .ticket-front>strong{font-size:43px;letter-spacing:-2.4px}
+.ta-hero-stage .ticket-top,.ta-hero-stage .ticket-bottom{font-size:8px;letter-spacing:.9px}
+.ta-hero-stage .ticket-logo{width:25px;height:25px;font-size:16px}
+.ta-hero-stage .ticket-divider{margin-bottom:14px}
+.ta-hero-stage .ticket-reverse-message{gap:5px;margin:10px 0 12px}
+.ta-hero-stage .ticket-reverse-message b{font-size:27px;letter-spacing:-1px}
+.ta-hero-stage .ticket-reverse-message small{font-size:8px}
+.ta-hero-stage .ticket-reverse-message span{font-size:9px}
+.ta-hero-stage .visual-label{top:17px;left:19px;padding:8px 10px;font-size:9px}
+.ta-hero-stage .ticket-3d-controls{top:17px;right:19px}
+.ta-hero-stage .float-bubble{padding:9px 12px;font-size:11px}
+.ta-hero-stage .bubble-top{right:9%;top:83px}
+.ta-hero-stage .bubble-bottom{left:8%;bottom:48px}
+.ta-hero-stage .visual-footer{bottom:13px;right:19px;font-size:8px;letter-spacing:1px}
+.ta-stage-note{padding-top:9px}
+.ta-hero-caption{margin-top:9px;font-size:12px}
+@media(min-width:901px) and (max-height:800px){
+ .ta-landing .hero.ta-hero-stage{padding-top:20px}
+ .ta-hero-stage .hero-copy h1{font-size:clamp(46px,4.3vw,56px);margin:8px 0}
+ .ta-stage-wrap{margin-top:14px}
+ .ta-hero-stage .hero-visual{height:300px}
+ .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{top:38px;width:218px;height:218px}
+ .ta-hero-stage .ticket-face{padding:16px}
+ .ta-hero-stage .ticket-front>strong{font-size:43px}
+ .ta-hero-stage .ticket-reverse-message b{font-size:25px}
+}
+@media(max-width:900px){
+ .ta-hero-stage .hero-visual{height:320px}
+ .ta-hero-stage .bubble-top{right:4%}
+ .ta-hero-stage .bubble-bottom{left:4%}
+}
+@media(max-width:590px){
+ .ta-landing .hero.ta-hero-stage{padding-top:25px;padding-bottom:14px}
+ .ta-hero-stage .hero-copy h1{font-size:clamp(39px,11vw,54px);margin:12px 0;letter-spacing:-.06em}
+ .ta-hero-stage .hero-copy>p{font-size:13px}
+ .ta-hero-stage .hero-actions{margin-top:16px;gap:11px}
+ .ta-hero-stage .hero-actions .btn{min-height:42px;padding-inline:15px;font-size:12px}
+ .ta-stage-wrap{margin-top:20px}
+ .ta-hero-stage .hero-visual{height:292px;border-radius:20px}
+ .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:202px;height:205px;top:48px;border-radius:13px}
+ .ta-hero-stage .ticket-face{padding:15px}
+ .ta-hero-stage .ticket-front>strong{font-size:39px;letter-spacing:-2px}
+ .ta-hero-stage .ticket-top,.ta-hero-stage .ticket-bottom{font-size:7px;letter-spacing:.5px}
+ .ta-hero-stage .ticket-reverse-message b{font-size:23px}
+ .ta-hero-stage .ticket-reverse-message small{font-size:7px}
+ .ta-hero-stage .ticket-reverse-message{gap:4px;margin:8px 0}
+ .ta-hero-stage .visual-label{top:12px;left:10px;font-size:7px;padding:7px 8px}
+ .ta-hero-stage .ticket-3d-controls{top:12px;right:10px}
+ .ta-hero-stage .float-bubble{font-size:9px;padding:7px 9px;gap:6px}
+ .ta-hero-stage .bubble-top{top:57px;right:4px}
+ .ta-hero-stage .bubble-bottom{bottom:18px;left:7px}
+ .ta-hero-stage .bubble-icon{padding:3px}
+ .ta-hero-caption{margin-top:10px;font-size:11px}
+}
