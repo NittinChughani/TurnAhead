@@ -17,7 +17,7 @@
  color:#122143;text-align:center;white-space:nowrap;
 }
 .ticket-depth {pointer-events:none}
-.ticket-depth i {background:#dbe9f9;border:1px solid #c4d7ef}
+.ticket-depth i {background:#dbe9f9;border:0}
 .ticket-depth i:nth-child(1){transform:translateZ(-3px)}
 .ticket-depth i:nth-child(2){transform:translateZ(-1.5px)}
 .ticket-depth i:nth-child(3){transform:translateZ(0px)}
@@ -33,10 +33,9 @@
 .ticket-reverse-message b {font:800 35px/1.06 var(--display);letter-spacing:-1.5px}
 .ticket-reverse-message span {font-size:11px;color:#536680;font-weight:700}
 .ticket-3d-controls {
- position:absolute;z-index:4;bottom:47px;left:50%;transform:translateX(-50%);
- display:flex;align-items:center;gap:9px;white-space:nowrap;
- font-size:10px;font-weight:700;color:#26466c;background:#ffffffeb;
- border:1px solid #dceafa;border-radius:8px;padding:5px 7px 5px 10px;
+ position:absolute;z-index:4;top:31px;right:26px;
+ display:flex;align-items:center;white-space:nowrap;
+ font-size:10px;font-weight:700;color:#26466c;
 }
 .ticket-3d-controls[hidden] {display:none}
 .ticket-3d-controls button {
@@ -45,6 +44,12 @@
 }
 .ticket-3d-controls button:focus-visible,.hero-ticket[data-ticket-3d]:focus-visible {
  outline:2px solid #2268eb;outline-offset:4px;
+}
+.hero-ticket[data-ticket-3d].is-dragging {outline:none!important}
+.ticket-3d-controls button {box-shadow:0 5px 14px #17416a18;border:1px solid #dceafa}
+@media(prefers-reduced-motion:no-preference){
+ .ticket-3d-controls button {transition:transform 160ms var(--ta-ease),background-color 160ms ease}
+ .ticket-3d-controls button:active {transform:scale(.96)}
 }
 .hero-ticket.ticket-interactive {cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .hero-ticket.ticket-interactive.is-dragging {cursor:grabbing}
@@ -60,7 +65,7 @@
  .ticket-reverse-message b {font-size:28px}
  .ticket-reverse-message small {font-size:7px}
  .ticket-reverse-message span {font-size:9px}
- .ticket-3d-controls {bottom:4px;font-size:9px}
+ .ticket-3d-controls {top:18px;right:12px;font-size:9px}
 }
 @media(prefers-reduced-motion:reduce) {
  .marketing .hero-ticket[data-ticket-3d] {animation:none!important}

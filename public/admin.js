@@ -15,7 +15,7 @@ import {bindAccountMenu} from './account-menu.js?v=3.3.2';
 import {patientReportRows,downloadPatientReport} from './patient-report.js?v=3.3.1';
 import {bindLanguage,t} from './locale.js?v=2.6.1';
 import {persistent} from './reliability.js?v=3.2.0';
-import {bindV3,resetV3,resetAnalytics,renderCustomization,renderOnboarding} from './admin-v3.js?v=4.0.0-ui.1';
+import {bindV3,resetV3,resetAnalytics,renderCustomization,renderOnboarding} from './admin-v3.js?v=4.1.1';
 const $=id=>document.getElementById(id),esc=window.turnahead.esc,fmt=window.turnahead.fmt;
 let hospital=null,me=null,members=[],invites=[],departments=[],tickets=[],unsubs=[],toastTimer,authEpoch=0,pendingLogin=false,pendingLogout=false;
 let fullHistoryGeneration=0,historyLoaded=false,historyLoading=false,historyMonth='',customHistoryDate=null,historyRequest=0;
