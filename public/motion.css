@@ -1,0 +1,60 @@
+/* TurnAhead Motion Experience: presentation only; preserve existing colors and layout. */
+:root{--ta-fast:160ms;--ta-mid:300ms;--ta-ease:cubic-bezier(.22,1,.36,1)}
+@media screen and (prefers-reduced-motion:no-preference){
+ .btn,.queue-tab,.admin-nav-link,.rating-stars label,.theme-toggle{transition:transform var(--ta-fast) var(--ta-ease),background-color var(--ta-fast) ease,border-color var(--ta-fast) ease,color var(--ta-fast) ease,box-shadow var(--ta-mid) ease}
+ .btn:not(:disabled):active,.queue-tab:not(:disabled):active,.admin-nav-link:not(:disabled):active{transform:scale(.975,.96)}
+ .theme-toggle:not(:disabled):active{transform:scale(.94)}
+ .rating-stars label:active{transform:scale(.95)}
+ .rating-stars label:has(input:checked){animation:ta-rating 260ms var(--ta-ease)}
+ .history-chevron{transition:transform var(--ta-mid) var(--ta-ease)}
+ .site-header{transition-timing-function:var(--ta-ease),ease,ease}
+ .marketing .hero-copy>.eyebrow{animation:ta-copy 420ms var(--ta-ease)}
+ .marketing .hero-copy>h1{animation:ta-copy 520ms var(--ta-ease)}
+ .marketing .hero-copy>p{animation:ta-copy 620ms var(--ta-ease)}
+ .marketing .hero-actions,.marketing .hero-trust{animation:ta-copy 720ms var(--ta-ease)}
+ .marketing .hero-ticket{animation:ta-ticket-settle 900ms var(--ta-ease) both,float 4s ease-in-out 900ms 1}
+ .marketing .ticket-back-one{animation:ta-fan-one 820ms var(--ta-ease) both}
+ .marketing .ticket-back-two{animation:ta-fan-two 960ms var(--ta-ease) both}
+ .marketing .float-bubble.bubble-top{animation:ta-bubble 920ms var(--ta-ease) both}
+ .marketing .float-bubble.bubble-bottom{animation:ta-bubble 1120ms var(--ta-ease) both}
+ .marketing .hero-visual .orb-one{animation:ta-orbit 1.5s var(--ta-ease) both}
+ .marketing .hero-visual .orb-two{animation:ta-orbit 1.7s var(--ta-ease) both}
+ @media(hover:hover) and (pointer:fine){
+  .marketing .step-card,.marketing .v33-feature{transition:transform var(--ta-mid) var(--ta-ease),box-shadow var(--ta-mid) ease}
+  .marketing .step-card:hover,.marketing .v33-feature:hover{transform:translateY(-4px)}
+  .marketing .hero-actions .btn-primary span,.marketing .hero-actions .text-link span{display:inline-block;transition:transform var(--ta-mid) var(--ta-ease)}
+  .marketing .hero-actions .btn-primary:hover span{transform:translate(3px,-3px)}
+  .marketing .hero-actions .text-link:hover span{transform:translateY(3px)}
+ }
+ /* Content is already visible and usable; do not delay focus or dismissal. */
+ .modal-backdrop:not([hidden])>.modal-sheet,.ta-signin-overlay:not([hidden])>.ta-signin-card,.v26-popup-wrap:not([hidden])>.v26-popup,dialog[open].v33-dialog{animation:ta-panel-in var(--ta-mid) var(--ta-ease)}
+ #near-popup:not([hidden]) .v26-popup-icon{animation:ta-icon-settle 430ms var(--ta-ease)}
+ #ticket-modal:not([hidden]) .print-ticket{animation:ta-receipt-in 440ms var(--ta-ease)}
+ #track-progress-bar{transition:width 460ms var(--ta-ease)}
+ #track-content:not([hidden])>.primary-track-card{animation:ta-panel-in 360ms var(--ta-ease)}
+ .history-day[open]>.history-body,.feedback-month[open]>.feedback-month-body{animation:ta-panel-in 240ms var(--ta-ease)}
+ .analytics-bar i{transform-origin:left center;animation:ta-chart-in 420ms var(--ta-ease)}
+ .analytics-bar:nth-child(2) i{animation-duration:460ms}
+ .analytics-bar:nth-child(3) i{animation-duration:500ms}
+ .ta-loader-brand{animation:ta-brand-in 420ms var(--ta-ease)}
+ .ta-queue-loader i{animation-timing-function:var(--ta-ease)}
+ html.ta-theme-motion body,html.ta-theme-motion .step-card,html.ta-theme-motion .v33-feature,html.ta-theme-motion .track-card,html.ta-theme-motion .track-aside-card,html.ta-theme-motion .desk-panel,html.ta-theme-motion .stat-card,html.ta-theme-motion .board-card,html.ta-theme-motion .commercial-card,html.ta-theme-motion .login-card,html.ta-theme-motion .modal-sheet,html.ta-theme-motion .v26-popup,html.ta-theme-motion .history-day,html.ta-theme-motion .feedback-month,html.ta-theme-motion .report-kpi{transition:background-color 220ms ease,border-color 220ms ease,color 180ms ease}
+ @keyframes ta-copy{from{translate:0 12px}to{translate:0 0}}
+ @keyframes ta-ticket-settle{0%{translate:0 18px;scale:.975 1.015}22%{translate:0 21px;scale:1.012 .985}72%{translate:0 -3px;scale:1.003 1}100%{translate:0 0;scale:1}}
+ @keyframes ta-fan-one{from{transform:translateX(-50%) rotate(-5deg)}to{transform:translateX(-43%) rotate(6deg)}}
+ @keyframes ta-fan-two{from{transform:translateX(-50%) rotate(-5deg)}to{transform:translateX(-36%) rotate(15deg)}}
+ @keyframes ta-bubble{0%{translate:0 14px;scale:.96}70%{translate:0 -2px;scale:1.015}100%{translate:0 0;scale:1}}
+ @keyframes ta-orbit{from{translate:12px 10px}45%{translate:-3px -7px}to{translate:0 0}}
+ @keyframes ta-panel-in{from{translate:0 8px;scale:.992}to{translate:0 0;scale:1}}
+ @keyframes ta-receipt-in{from{translate:0 -10px}70%{translate:0 2px}to{translate:0 0}}
+ @keyframes ta-rating{0%{scale:.97}55%{scale:1.035}100%{scale:1}}
+ @keyframes ta-icon-settle{0%{scale:.92}55%{scale:1.075}100%{scale:1}}
+ @keyframes ta-chart-in{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+ @keyframes ta-brand-in{from{translate:0 5px;scale:.98}to{translate:0 0;scale:1}}
+}
+@media (prefers-reduced-motion:reduce){
+ .marketing .hero-ticket,.marketing .float-bubble,.marketing .ticket-back,.marketing .hero-visual .orb,.marketing .live-ping,.marketing .pulse-dot,.marketing .eyebrow-dot,.site-header,.btn,.queue-tab,.admin-nav-link,.rating-stars label,.history-chevron,.modal-sheet,.v26-popup,.ta-signin-card,.ta-loader-brand,.track-progress>div,.analytics-bar i{animation:none!important;transition:none!important}
+ .btn:not(:disabled):active,.queue-tab:not(:disabled):active,.admin-nav-link:not(:disabled):active,.rating-stars label:active,.theme-toggle:active{transform:none!important}
+ html{scroll-behavior:auto!important}
+}
+@media print{.print-ticket,.modal-sheet,#patient-print-ticket{animation:none!important;transition:none!important;translate:none!important;scale:none!important}}
