@@ -1,0 +1,72 @@
+/* Homepage only: real CSS 3D ticket surfaces, preserving the original front. */
+.marketing .hero-ticket[data-ticket-3d] {
+ padding:0;background:transparent;box-shadow:none;perspective:1000px;
+}
+.ticket-rotor,.ticket-face,.ticket-depth,.ticket-depth i {
+ position:absolute;inset:0;border-radius:inherit;
+}
+.ticket-rotor,.ticket-depth {transform-style:preserve-3d}
+.ticket-rotor {transform:rotateX(0deg) rotateY(0deg)}
+.ticket-face {
+ box-sizing:border-box;padding:28px 28px 25px;background:#fff;
+ backface-visibility:hidden;-webkit-backface-visibility:hidden;
+}
+.ticket-front {transform:translateZ(4px);box-shadow:0 30px 65px #1b427138}
+.ticket-front>strong {
+ display:block;font:800 60px/1.28 var(--display);letter-spacing:-3.5px;
+ color:#122143;text-align:center;white-space:nowrap;
+}
+.ticket-depth {pointer-events:none}
+.ticket-depth i {background:#dbe9f9;border:1px solid #c4d7ef}
+.ticket-depth i:nth-child(1){transform:translateZ(-3px)}
+.ticket-depth i:nth-child(2){transform:translateZ(-1.5px)}
+.ticket-depth i:nth-child(3){transform:translateZ(0px)}
+.ticket-depth i:nth-child(4){transform:translateZ(1.5px)}
+.ticket-depth i:nth-child(5){transform:translateZ(3px)}
+.ticket-reverse {
+ transform:rotateY(180deg) translateZ(4px);
+ background:linear-gradient(145deg,#fff,#edf5ff);
+ box-shadow:0 20px 40px #1b427128;
+}
+.ticket-reverse-message {display:grid;gap:8px;margin:16px 0 18px;color:#122143}
+.ticket-reverse-message small {font-size:9px;letter-spacing:1.2px;font-weight:800;color:#2268eb}
+.ticket-reverse-message b {font:800 35px/1.06 var(--display);letter-spacing:-1.5px}
+.ticket-reverse-message span {font-size:11px;color:#536680;font-weight:700}
+.ticket-3d-controls {
+ position:absolute;z-index:4;bottom:47px;left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:9px;white-space:nowrap;
+ font-size:10px;font-weight:700;color:#26466c;background:#ffffffeb;
+ border:1px solid #dceafa;border-radius:8px;padding:5px 7px 5px 10px;
+}
+.ticket-3d-controls[hidden] {display:none}
+.ticket-3d-controls button {
+ font:inherit;color:#1853b4;background:#e8f3fd;border:0;border-radius:5px;
+ padding:5px 8px;cursor:pointer;
+}
+.ticket-3d-controls button:focus-visible,.hero-ticket[data-ticket-3d]:focus-visible {
+ outline:2px solid #2268eb;outline-offset:4px;
+}
+.hero-ticket.ticket-interactive {cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.hero-ticket.ticket-interactive.is-dragging {cursor:grabbing}
+@media screen and (prefers-reduced-motion:no-preference) {
+ .marketing .hero-ticket[data-ticket-3d] {
+  animation:ta-ticket-settle 900ms var(--ta-ease) both,float 5.4s ease-in-out 900ms infinite;
+ }
+}
+@media(max-width:590px) {
+ .ticket-face {padding:18px}
+ .ticket-front>strong {font-size:49px;letter-spacing:-2.4px}
+ .ticket-reverse-message {gap:5px;margin:11px 0}
+ .ticket-reverse-message b {font-size:28px}
+ .ticket-reverse-message small {font-size:7px}
+ .ticket-reverse-message span {font-size:9px}
+ .ticket-3d-controls {bottom:4px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .marketing .hero-ticket[data-ticket-3d] {animation:none!important}
+}
+@media print {
+ .ticket-3d-controls {display:none}
+ .marketing .hero-ticket[data-ticket-3d] {animation:none!important}
+ .ticket-rotor {transform:none!important}
+}
