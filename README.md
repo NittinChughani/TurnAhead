@@ -138,6 +138,10 @@ Connection-aware operations, private-session cleanup, isolated authorization and
 
 Ticket corrections, doctor and department transfers with stable tracking links, activity logs, improved patient progress, guided onboarding, the interactive demo, installable web shell and Help center extend the original workflow. Subsequent refinements improved the reception workspace, profile menus, analytics reports and patient PDF printing.
 
+### Motion Experience
+
+A shared motion design system adds restrained marketing choreography, immediate button feedback, patient queue-value transitions, receipt reveals, analytics bar animation and theme transitions. See [motion design and verification](docs/MOTION.md). The update preserves branding, queue logic and reduced-motion support.
+
 ## 11 · Plans and managed service (v4.0–v4.1.1)
 
 Essential, Professional and Enterprise packages describe the planned managed-service offering. The open-source queue application remains available under its MIT license, and patient tracking remains free. Version 4.1 introduced designated hospital login and plan selection; v4.1.1 refined the commercial integration. Public pricing and Help navigation were subsequently consolidated without duplicating FAQs. Commercial availability and production readiness are separate from publication of the public preview.
