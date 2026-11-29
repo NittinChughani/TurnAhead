@@ -30,3 +30,20 @@ test('reception ticket form keeps normal focus and immediate close',async({page}
  await page.locator('#close-issue').click();
  await expect(page.locator('#issue-modal')).toBeHidden();
 });
+
+test('landing motion graphics play once in view and respect reduced motion',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/index.html');
+ const hero=page.locator('[data-motion-scene=hero]');
+ await expect(hero).toHaveAttribute('data-motion-played','true');
+ await expect(hero.locator('.ta-route-draw').first()).toHaveCSS('animation-name','ta-route-reveal');
+ const privacy=page.locator('[data-motion-scene=privacy]');
+ await privacy.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await expect(privacy).toHaveAttribute('data-motion-played','true');
+ await expect(privacy.locator('.ta-shield-check')).toHaveCSS('animation-name','ta-route-reveal');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await expect(privacy.locator('.ta-shield-check')).toHaveCSS('animation-name','none');
+ await expect(privacy.locator('.ta-shield')).toBeVisible();
+ await page.reload();
+ await expect(page.locator('[data-motion-scene].ta-scene-play')).toHaveCount(0);
+ await expect(page.locator('.hero-ticket')).toBeVisible();
+});

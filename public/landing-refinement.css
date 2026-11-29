@@ -75,68 +75,97 @@
 /* Retain the exact shared navigation and footer destinations in the new layout. */
 .ta-landing .ta-footer .v33-footer-links{align-items:flex-start;justify-content:flex-start;flex-direction:column;flex-wrap:nowrap;gap:13px}
 
-/* Compact hero: preserve centered composition, but reduce the vertical footprint
-   and size the actual ticket surfaces (not a scaled-down interactive hit target). */
-.ta-landing .hero.ta-hero-stage{padding:clamp(20px,2.2vw,30px) 0 12px}
-.ta-hero-stage .hero-copy h1{font-size:clamp(46px,4.6vw,64px);line-height:1.02;letter-spacing:-.065em;margin:10px 0 10px}
-.ta-hero-stage .hero-copy>p{font-size:15px;line-height:1.6;max-width:610px}
-.ta-hero-stage .hero-actions{margin-top:14px;gap:20px}
-.ta-hero-stage .hero-actions .btn{min-height:44px;padding-inline:23px}
-.ta-stage-wrap{margin-top:18px;max-width:860px!important}
-.ta-hero-stage .hero-visual{height:320px;border-radius:25px}
-.ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:230px;height:230px;top:42px;border-radius:15px}
-.ta-hero-stage .ticket-face{padding:16px}
-.ta-hero-stage .ticket-front>strong{font-size:43px;letter-spacing:-2.4px}
+/* Compact split hero: large editorial copy beside a deliberately narrow stage. */
+.ta-landing .hero.ta-hero-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);align-items:center;gap:clamp(32px,4.2vw,65px);text-align:left;min-height:0;padding:clamp(48px,5vw,76px) 32px 34px;background:none}
+.ta-hero-stage .hero-copy{min-width:0;max-width:none}
+.ta-hero-stage .hero-copy h1{font-size:clamp(65px,6.1vw,94px);line-height:1.04;letter-spacing:-.07em;margin:22px 0;font-weight:800}
+.ta-hero-stage .hero-copy>p:not(.ta-hero-caption){font-size:16px;line-height:1.75;max-width:490px;margin:0}
+.ta-hero-stage .hero-actions{justify-content:flex-start;margin:24px 0 0;gap:18px}
+.ta-hero-stage .hero-actions .btn{min-height:46px;padding-inline:23px}
+.ta-hero-stage .hero-copy>.ta-hero-caption{max-width:490px;margin:22px 0 0;padding:0;font-size:12px;line-height:1.6;color:var(--muted)}
+.ta-stage-wrap{position:relative;margin:0;width:100%;max-width:470px!important;min-width:0;justify-self:end}
+.ta-hero-stage .hero-visual{height:400px;border-radius:27px}
+.ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:258px;height:265px;top:73px;border-radius:17px}
+.ta-hero-stage .ticket-face{padding:20px}
+.ta-hero-stage .ticket-front>strong{font-size:48px;letter-spacing:-2.6px}
 .ta-hero-stage .ticket-top,.ta-hero-stage .ticket-bottom{font-size:8px;letter-spacing:.9px}
-.ta-hero-stage .ticket-logo{width:25px;height:25px;font-size:16px}
-.ta-hero-stage .ticket-divider{margin-bottom:14px}
-.ta-hero-stage .ticket-reverse-message{gap:5px;margin:10px 0 12px}
-.ta-hero-stage .ticket-reverse-message b{font-size:27px;letter-spacing:-1px}
+.ta-hero-stage .ticket-logo{width:27px;height:27px;font-size:17px}
+.ta-hero-stage .ticket-divider{margin-bottom:16px}
+.ta-hero-stage .ticket-reverse-message{gap:6px;margin:12px 0 14px}
+.ta-hero-stage .ticket-reverse-message b{font-size:29px;letter-spacing:-1px}
 .ta-hero-stage .ticket-reverse-message small{font-size:8px}
-.ta-hero-stage .ticket-reverse-message span{font-size:9px}
-.ta-hero-stage .visual-label{top:17px;left:19px;padding:8px 10px;font-size:9px}
-.ta-hero-stage .ticket-3d-controls{top:17px;right:19px}
-.ta-hero-stage .float-bubble{padding:9px 12px;font-size:11px}
-.ta-hero-stage .bubble-top{right:9%;top:83px}
-.ta-hero-stage .bubble-bottom{left:8%;bottom:48px}
-.ta-hero-stage .visual-footer{bottom:13px;right:19px;font-size:8px;letter-spacing:1px}
-.ta-stage-note{padding-top:9px}
-.ta-hero-caption{margin-top:9px;font-size:12px}
-@media(min-width:901px) and (max-height:800px){
- .ta-landing .hero.ta-hero-stage{padding-top:20px}
- .ta-hero-stage .hero-copy h1{font-size:clamp(46px,4.3vw,56px);margin:8px 0}
- .ta-stage-wrap{margin-top:14px}
- .ta-hero-stage .hero-visual{height:300px}
- .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{top:38px;width:218px;height:218px}
- .ta-hero-stage .ticket-face{padding:16px}
+.ta-hero-stage .ticket-reverse-message span{font-size:10px}
+.ta-hero-stage .visual-label{top:18px;left:18px;padding:8px 10px;font-size:9px}
+.ta-hero-stage .ticket-3d-controls{top:18px;right:18px}
+.ta-hero-stage .float-bubble{padding:9px 11px;font-size:11px}
+.ta-hero-stage .bubble-top{right:3%;top:104px}
+.ta-hero-stage .bubble-bottom{left:3%;bottom:49px}
+.ta-hero-stage .visual-footer{bottom:13px;right:17px;font-size:8px;letter-spacing:.7px}
+.ta-stage-note{padding-top:10px;font-size:9px}
+@media(min-width:901px) and (max-width:1100px){
+ .ta-landing .hero.ta-hero-stage{grid-template-columns:minmax(0,1fr) minmax(0,41%);gap:28px;padding-inline:25px}
+ .ta-hero-stage .hero-copy h1{font-size:clamp(57px,6.2vw,73px)}
+ .ta-hero-stage .hero-visual{height:360px}
+ .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:230px;height:234px;top:65px}
+ .ta-hero-stage .ticket-face{padding:17px}
  .ta-hero-stage .ticket-front>strong{font-size:43px}
- .ta-hero-stage .ticket-reverse-message b{font-size:25px}
+ .ta-hero-stage .ticket-reverse-message b{font-size:26px}
 }
 @media(max-width:900px){
- .ta-hero-stage .hero-visual{height:320px}
- .ta-hero-stage .bubble-top{right:4%}
- .ta-hero-stage .bubble-bottom{left:4%}
+ .ta-landing .hero.ta-hero-stage{grid-template-columns:minmax(0,1fr);gap:30px;padding:40px 25px 22px;text-align:center}
+ .ta-hero-stage .hero-copy{max-width:650px;margin:auto}
+ .ta-hero-stage .hero-copy h1{font-size:clamp(54px,9vw,78px)}
+ .ta-hero-stage .hero-copy>p:not(.ta-hero-caption),.ta-hero-stage .hero-copy>.ta-hero-caption{margin-inline:auto}
+ .ta-hero-stage .hero-actions{justify-content:center}
+ .ta-stage-wrap{justify-self:center}
+ .ta-hero-stage .hero-visual{height:370px}
+ .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{top:59px}
 }
 @media(max-width:590px){
- .ta-landing .hero.ta-hero-stage{padding-top:25px;padding-bottom:14px}
- .ta-hero-stage .hero-copy h1{font-size:clamp(39px,11vw,54px);margin:12px 0;letter-spacing:-.06em}
- .ta-hero-stage .hero-copy>p{font-size:13px}
- .ta-hero-stage .hero-actions{margin-top:16px;gap:11px}
+ .ta-landing .hero.ta-hero-stage{gap:22px;padding:30px 18px 16px;text-align:left}
+ .ta-hero-stage .hero-copy h1{font-size:clamp(48px,12vw,64px);margin:14px 0;letter-spacing:-.065em}
+ .ta-hero-stage .hero-copy>p:not(.ta-hero-caption){font-size:14px;margin:0}
+ .ta-hero-stage .hero-actions{justify-content:flex-start;margin-top:17px;gap:12px}
  .ta-hero-stage .hero-actions .btn{min-height:42px;padding-inline:15px;font-size:12px}
- .ta-stage-wrap{margin-top:20px}
- .ta-hero-stage .hero-visual{height:292px;border-radius:20px}
- .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:202px;height:205px;top:48px;border-radius:13px}
+ .ta-hero-stage .hero-copy>.ta-hero-caption{margin:14px 0 0;font-size:11px}
+ .ta-hero-stage .hero-visual{height:310px;border-radius:21px}
+ .ta-hero-stage .ticket-back,.ta-hero-stage .hero-ticket{width:213px;height:217px;top:50px;border-radius:14px}
  .ta-hero-stage .ticket-face{padding:15px}
- .ta-hero-stage .ticket-front>strong{font-size:39px;letter-spacing:-2px}
+ .ta-hero-stage .ticket-front>strong{font-size:40px;letter-spacing:-2px}
  .ta-hero-stage .ticket-top,.ta-hero-stage .ticket-bottom{font-size:7px;letter-spacing:.5px}
- .ta-hero-stage .ticket-reverse-message b{font-size:23px}
+ .ta-hero-stage .ticket-reverse-message b{font-size:24px}
  .ta-hero-stage .ticket-reverse-message small{font-size:7px}
  .ta-hero-stage .ticket-reverse-message{gap:4px;margin:8px 0}
  .ta-hero-stage .visual-label{top:12px;left:10px;font-size:7px;padding:7px 8px}
  .ta-hero-stage .ticket-3d-controls{top:12px;right:10px}
  .ta-hero-stage .float-bubble{font-size:9px;padding:7px 9px;gap:6px}
- .ta-hero-stage .bubble-top{top:57px;right:4px}
+ .ta-hero-stage .bubble-top{top:60px;right:4px}
  .ta-hero-stage .bubble-bottom{bottom:18px;left:7px}
  .ta-hero-stage .bubble-icon{padding:3px}
- .ta-hero-caption{margin-top:10px;font-size:11px}
+ .ta-stage-note{font-size:8px;letter-spacing:.5px}
+}
+/* Motion graphics: original vector paths and symbolic illustrations. Static final
+   artwork is always visible without JavaScript or with reduced motion enabled. */
+.ta-motion-graphic{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.ta-hero-route{color:#4384d4;opacity:.7}
+.ta-patient-route{z-index:-1;color:var(--blue);opacity:.62}
+.ta-route-base,.ta-route-draw{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ta-route-base{opacity:.22;stroke-dasharray:3 6}
+.ta-route-draw{opacity:.65}
+.ta-route-node{fill:currentColor;stroke:var(--paper);stroke-width:1.5}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion-scene].ta-scene-play .ta-route-draw{animation:ta-route-reveal 1100ms cubic-bezier(.22,1,.36,1) both}
+ [data-motion-scene].ta-scene-play .ta-route-delay{animation-delay:180ms}
+ [data-motion-scene].ta-scene-play .ta-route-node{transform-box:fill-box;transform-origin:center;animation:ta-node-settle 450ms 680ms cubic-bezier(.22,1,.36,1) both}
+ .ta-privacy-art.ta-scene-play .ta-shield{animation:ta-shield-enter 640ms cubic-bezier(.22,1,.36,1) both}
+ .ta-privacy-art.ta-scene-play .ta-shield-check{animation:ta-route-reveal 700ms 160ms cubic-bezier(.22,1,.36,1) both}
+ .ta-privacy-art.ta-scene-play .ta-privacy-tag{animation:ta-tag-arrive 520ms cubic-bezier(.22,1,.36,1) both}
+ .ta-privacy-art.ta-scene-play .ta-privacy-tag.two{animation-delay:120ms}
+ .ta-privacy-art.ta-scene-play .ta-privacy-tag.three{animation-delay:240ms}
+ .ta-close-inner.ta-scene-play .ta-close-arrow{animation:ta-arrow-arrive 900ms cubic-bezier(.22,1,.36,1) both}
+ @keyframes ta-route-reveal{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+ @keyframes ta-node-settle{0%{scale:.5;opacity:.35}70%{scale:1.18;opacity:1}100%{scale:1;opacity:1}}
+ @keyframes ta-shield-enter{from{translate:0 10px;scale:.94}to{translate:0 0;scale:1}}
+ @keyframes ta-tag-arrive{from{translate:0 12px;opacity:.4}to{translate:0 0;opacity:1}}
+ @keyframes ta-arrow-arrive{from{translate:-45px 38px;opacity:.25}to{translate:0 0;opacity:1}}
 }
