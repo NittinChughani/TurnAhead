@@ -1,0 +1,31 @@
+/* Watermelon UI-inspired landing blocks, adapted to TurnAhead's static stack.
+   Design reference: https://ui.watermelon.sh/blocks (bento, feature and CTA blocks).
+   Original HTML/CSS implementation; no React runtime or third-party assets. */
+.ta-landing .hero {gap:clamp(28px,4vw,60px)}
+.ta-landing .hero-copy>p {max-width:490px;line-height:1.8}
+.ta-landing .hero-trust {padding-top:20px;border-top:1px solid var(--line);max-width:430px}
+.ta-landing .hero-visual {border-radius:26px}
+.ta-landing .ticker {background:var(--paper);border-block:1px solid var(--line)}
+.ta-landing .ticker-row {min-height:66px}
+.ta-landing .step-card {border-radius:20px;box-shadow:none;padding:22px}
+.ta-landing .step-art {border-radius:14px}
+.ta-landing .feature-section {background:var(--paper-soft)}
+.ta-landing .feature-visual {border:1px solid #cfe3f0}
+.ta-landing .feature-dashboard {transform:none}
+.ta-landing .v33-feature-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ta-landing .v33-feature {display:flex;flex-direction:column;align-items:flex-start;min-height:216px;padding:26px;border-radius:20px;box-shadow:none}
+.ta-landing .v33-feature:nth-child(-n+2) {grid-column:span 2;min-height:235px;background:linear-gradient(135deg,var(--paper),var(--paper-soft))}
+.ta-landing .v33-feature b {font-size:10px;letter-spacing:1.3px;margin-top:20px}
+.ta-landing .v33-feature h3 {font-size:21px;letter-spacing:-.6px;margin:0 0 9px}
+.ta-landing .v33-feature p {font-size:13px;line-height:1.75;max-width:420px}
+.landing-feature-icon {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--wash);color:var(--blue)}
+.landing-feature-icon svg {width:23px;height:23px}
+.ta-landing .cta-box {border-radius:24px}
+.ta-landing .footer-row {padding-block:24px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .ta-landing .v33-feature:hover,.ta-landing .step-card:hover {border-color:var(--blue);box-shadow:var(--shadow)}
+ .ta-landing .landing-feature-icon {transition:transform 300ms var(--ta-ease)}
+ .ta-landing .v33-feature:hover .landing-feature-icon {transform:translateY(-3px)}
+}
+@media(max-width:1000px){.ta-landing .v33-feature-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.ta-landing .v33-feature:nth-child(-n+2){grid-column:auto}}
+@media(max-width:590px){.ta-landing .hero {gap:36px}.ta-landing .hero-visual{border-radius:20px}.ta-landing .v33-feature-grid{grid-template-columns:1fr}.ta-landing .v33-feature,.ta-landing .v33-feature:nth-child(-n+2){min-height:0;padding:22px}.ta-landing .step-card{padding:20px}}

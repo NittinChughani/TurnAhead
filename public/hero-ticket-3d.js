@@ -9,7 +9,13 @@
  if(!rotor||!controls||!reset)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let x=0,y=0,tx=0,ty=0,frame=0,last=0,drag=null;
- const draw=()=>{rotor.style.transform='rotateX('+x.toFixed(3)+'deg) rotateY('+y.toFixed(3)+'deg)';};
+ const distance=a=>Math.abs(a-Math.round(a/360)*360);
+ const syncControl=()=>{
+  const hidden=distance(x)+distance(y)<.04&&distance(tx)+distance(ty)<.04;
+  if(hidden&&document.activeElement===reset)ticket.focus({preventScroll:true});
+  controls.hidden=hidden;
+ };
+ const draw=()=>{rotor.style.transform='rotateX('+x.toFixed(3)+'deg) rotateY('+y.toFixed(3)+'deg)';syncControl();};
  function cancel(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
  function tick(now){
   frame=0;
@@ -20,6 +26,7 @@
   draw();frame=requestAnimationFrame(tick);
  }
  function move(){
+  syncControl();
   if(reduced.matches){cancel();x=tx;y=ty;draw();return;}
   if(!frame){last=0;frame=requestAnimationFrame(tick);}
  }
@@ -35,13 +42,14 @@
  ticket.setAttribute('role','group');
  ticket.setAttribute('aria-label','Interactive sample queue ticket');
  ticket.setAttribute('aria-describedby','ticket-3d-help');
- controls.hidden=false;
+ controls.hidden=true;
  ticket.addEventListener('pointerdown',event=>{
   if(drag||!event.isPrimary||event.button!==0)return;
   drag={id:event.pointerId,x:event.clientX,y:event.clientY};
   ticket.setPointerCapture(event.pointerId);
   ticket.classList.add('is-dragging');
-  if(event.pointerType==='mouse')ticket.focus({preventScroll:true});
+  // A pointer drag should not produce a keyboard focus ring.
+  if(document.activeElement===ticket)ticket.blur();
   event.preventDefault();
  });
  ticket.addEventListener('pointermove',event=>{
