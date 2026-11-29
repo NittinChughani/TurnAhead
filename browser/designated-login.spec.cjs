@@ -26,6 +26,8 @@ test('pricing retains complete homepage navigation and footer on desktop and mob
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/index.html');
  const navLabels=await header.allTextContents(),footerLabels=await footer.allTextContents();
+ expect(navLabels).toEqual(['How it works','For organizations','Pricing','Admin login','Staff login','Demo','Help']);
+ expect(footerLabels).toEqual(['Pricing','About','Help','Privacy','Terms','Status','Public board','GitHub ↗']);
  await page.goto('/pricing.html');
  expect(await header.allTextContents()).toEqual(navLabels);
  expect(await footer.allTextContents()).toEqual(footerLabels);

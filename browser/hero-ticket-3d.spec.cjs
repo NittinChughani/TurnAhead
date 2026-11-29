@@ -11,6 +11,10 @@ test('homepage ticket rotates in 3D, keeps floating, and resets',async({page})=>
  const reset=page.getByRole('button',{name:'Reset view'});
  await expect(reset).toBeHidden();
  await expect(page.getByText('Drag to rotate · Arrow keys',{exact:true})).toHaveCount(0);
+ // The centered hero places the stage below the heading on shorter screens.
+ // Scroll before raw pointer events, and verify the actual hit target.
+ await page.locator('.hero-visual').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await expect.poll(()=>ticket.evaluate(el=>{const r=el.getBoundingClientRect();const x=r.left+r.width*.48,y=r.top+r.height*.5;return el.contains(document.elementFromPoint(x,y));})).toBe(true);
  const initial=await matrix(ticket);
  const b=await ticket.boundingBox();
  await page.mouse.move(b.x+b.width*.48,b.y+b.height*.5);
@@ -31,6 +35,7 @@ test('homepage ticket rotates in 3D, keeps floating, and resets',async({page})=>
  await expect.poll(()=>matrix(ticket)).not.toBe(initial);
  await page.keyboard.press('Home');
  await expect.poll(()=>matrix(ticket)).toBe(initial);
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await page.locator('[data-theme-toggle]').click();
  await expect(ticket).toBeVisible();
  expect(errors).toEqual([]);
