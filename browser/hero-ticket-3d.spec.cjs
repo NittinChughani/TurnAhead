@@ -68,13 +68,13 @@ test('ticket interaction is not loaded on other public pages',async({page})=>{
 
 test('compact hero fits desktop and mobile without removing ticket controls',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
- for(const [width,height,maxHero,maxStage,maxFont] of [[1440,900,740,350,80],[1280,720,660,320,68],[390,844,660,292,54]]){
+ for(const [width,height,maxHero,maxStage,maxFont] of [[1440,900,740,320,64],[1280,720,660,300,56],[390,844,660,292,54]]){
   await page.setViewportSize({width,height});
   await page.goto('/index.html');
   const hero=page.locator('.ta-hero-stage'),stage=hero.locator('.hero-visual'),ticket=stage.locator('[data-ticket-3d]');
   await expect(ticket).toHaveClass(/ticket-interactive/);
   const sizes=await hero.evaluate(el=>({height:el.getBoundingClientRect().height,stage:el.querySelector('.hero-visual').getBoundingClientRect().height,font:parseFloat(getComputedStyle(el.querySelector('h1')).fontSize)}));
-  expect(sizes.height).toBeLessThanOrEqual(maxHero);
+  expect(sizes.height,`hero height at ${width}x${height}: ${JSON.stringify(sizes)}`).toBeLessThanOrEqual(maxHero);
   expect(sizes.stage).toBeLessThanOrEqual(maxStage);
   expect(sizes.font).toBeLessThanOrEqual(maxFont);
   const a=await stage.boundingBox(),b=await ticket.boundingBox();
