@@ -57,7 +57,7 @@ test('mobile touch rotation with reduced motion is immediate and page scroll rem
   await expect.poll(()=>matrix(ticket)).not.toBe(initial);
   await page.getByRole('button',{name:'Reset view'}).click();
   await expect.poll(()=>matrix(ticket)).toBe(initial);
-  await expect(page.getByRole('link',{name:'Try interactive demo'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'See how it works'})).toBeVisible();
  }finally{await context.close();}
 });
 test('ticket interaction is not loaded on other public pages',async({page})=>{
@@ -81,7 +81,7 @@ test('large split hero stays compact and keeps the 3D ticket on the right',async
   if(split)expect(a.x).toBeGreaterThanOrEqual(copy.x+copy.width);
   else expect(a.y).toBeGreaterThanOrEqual(copy.y+copy.height);
   expect(b.y).toBeGreaterThan(a.y);expect(b.y+b.height).toBeLessThan(a.y+a.height);
-  await expect(hero.getByRole('link',{name:'Try interactive demo'})).toBeVisible();
+  await expect(hero.getByRole('link',{name:'See how it works'})).toBeVisible();
   await expect(hero.getByRole('button',{name:'Reset view'})).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
  }

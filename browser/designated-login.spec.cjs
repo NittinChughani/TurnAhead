@@ -26,7 +26,7 @@ test('pricing retains complete homepage navigation and footer on desktop and mob
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/index.html');
  const navLabels=await header.allTextContents(),footerLabels=await footer.allTextContents();
- expect(navLabels).toEqual(['How it works','For organizations','Pricing','Admin login','Staff login','Demo','Help']);
+ expect(navLabels).toEqual(['How it works','For organizations','Pricing','Admin login','Staff login','Help']);
  expect(footerLabels).toEqual(['Pricing','About','Help','Privacy','Terms','Status','Public board','GitHub ↗']);
  await page.goto('/pricing.html');
  expect(await header.allTextContents()).toEqual(navLabels);
@@ -50,4 +50,9 @@ test('pricing retains complete homepage navigation and footer on desktop and mob
  await expect(page.locator('#help-faq details:not([hidden])')).toHaveCount(5);
  await page.locator('#help-faq summary').filter({hasText:'Can I change plans?'}).click();
  await expect(page.getByText('Authorized organization owners can request plan changes and renewals.',{exact:false})).toBeVisible();
+});
+
+test('public navigation has no separate demo entry and homepage uses its embedded example',async({page})=>{
+ for(const route of ['index','pricing','about','help','privacy','status','terms','demo']){await page.goto('/'+route+'.html');await expect(page.locator('.site-header .nav-links a[href*="demo.html"]')).toHaveCount(0);}
+ await page.goto('/index.html');await expect(page.locator('a[href*="demo.html"]')).toHaveCount(0);await page.getByRole('link',{name:'See how it works'}).click();await expect(page).toHaveURL(/#how-it-works$/);await expect(page.locator('#ta-progress').getByRole('button',{name:'Advance sample queue'})).toBeVisible();
 });

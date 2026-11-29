@@ -5,7 +5,7 @@ test('mobile motion keeps landing controls usable and theme toggles working',asy
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/index.html');
  await expect(page.locator('link[href="./motion.css?v=1"]')).toHaveCount(1);
- await expect(page.getByRole('link',{name:'Try interactive demo'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'See how it works'})).toBeVisible();
  const before=await page.locator('html').getAttribute('data-theme');
  await page.locator('[data-theme-toggle]').first().click();
  await expect(page.locator('html')).toHaveAttribute('data-theme',before==='dark'?'light':'dark');
@@ -16,7 +16,7 @@ test('reduced motion disables hero effects without hiding controls',async({page}
  await page.goto('/index.html');
  await expect(page.locator('.hero-ticket')).toHaveCSS('animation-name','none');
  await expect(page.locator('.hero-ticket')).toBeVisible();
- await expect(page.getByRole('link',{name:'Try interactive demo'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'See how it works'})).toBeVisible();
  await page.locator('[data-theme-toggle]').first().click();
  await expect(page.locator('html')).not.toHaveClass(/ta-theme-motion/);
 });
