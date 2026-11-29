@@ -14,6 +14,13 @@ test('owner workspace renders analytics, exports a real PDF, navigates setup and
  await expect(page.locator('#analytics-output')).toContainText('Operational overview');
  await expect(page.locator('#analytics-output')).toContainText('Department performance');
  await expect(page.locator('#analytics-output')).toContainText('Patient experience');
+ await expect(page.locator('.ta-chart-card')).toHaveCount(7);
+ const volume=page.locator('.ta-chart-card').filter({has:page.getByRole('heading',{name:'Daily ticket volume',exact:true})});
+ await volume.locator('.ta-chart-hit').first().focus();
+ await expect(volume.locator('.ta-chart-readout')).toContainText('Issued: 1');
+ await expect(volume.locator('.ta-chart-readout')).toContainText('Completed: 1');
+ await volume.locator('summary').click();
+ await expect(volume.locator('table')).toBeVisible();
  const download=page.waitForEvent('download');await page.locator('#analytics-pdf').click();const pdf=await download;
  expect(pdf.suggestedFilename()).toMatch(/^turnahead-analytics-.*\.pdf$/);
  const bytes=readFileSync(await pdf.path());expect(bytes.subarray(0,5).toString()).toBe('%PDF-');expect(bytes.length).toBeGreaterThan(1000);
@@ -90,7 +97,9 @@ test('pricing is public-only, displays approved amounts, and contains no onboard
  await page.goto('/pricing.html');
  await expect(page.locator('#pricing-plans')).toContainText('PKR 4,999');
  await expect(page.locator('#pricing-plans')).toContainText('PKR 19,999');
+ await expect(page.locator('[data-cycle=annual]')).toHaveCSS('transition-duration', '0.16s, 0.16s, 0.16s, 0.3s');
  await page.locator('[data-cycle=annual]').click();
+ await expect(page.locator('[data-cycle=annual]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#pricing-plans')).toContainText('PKR 149,990');
  await expect(page.locator('#pricing-plans')).toContainText('PKR 184,990');
  await expect(page.locator('#request')).toHaveCount(0);

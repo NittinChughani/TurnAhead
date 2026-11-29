@@ -1,0 +1,25 @@
+/* Native SVG chart cards inspired by Bklit UI. Uses TurnAhead theme tokens. */
+.ta-chart-grid-layout {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.ta-chart-grid-layout[data-chart-slot="outcomes"] {grid-template-columns:1fr}
+.ta-chart-card {--chart-green:#0e9b80;--chart-amber:#b9791b;min-width:0;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--paper)}
+html[data-theme="dark"] .ta-chart-card {--chart-green:#5bd5b9;--chart-amber:#e9ba67}
+.ta-chart-title {color:var(--ink);font-size:15px;margin:0 0 5px}
+.ta-chart-description {color:var(--muted);font-size:12px;line-height:1.5;margin:0 0 12px}
+.ta-chart-readout {min-height:38px;background:var(--paper-soft);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ta-chart-legend {display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:13px 0 8px}
+.ta-chart-legend span {display:inline-flex;align-items:center;gap:6px}
+.ta-chart-legend i {width:9px;height:9px;border-radius:3px}
+.ta-chart-scroll {overflow-x:auto;max-width:100%}
+.ta-chart-svg {display:block;width:100%;max-height:285px;overflow:visible}
+.ta-chart-grid {stroke:var(--line);stroke-dasharray:3 4;stroke-width:1}
+.ta-chart-axis {fill:var(--muted);font-size:10px;font-family:inherit}
+.ta-chart-highlight {fill:var(--blue);opacity:0}
+.ta-chart-highlight,.ta-chart-hit {cursor:pointer}
+.is-selected>.ta-chart-highlight {opacity:.10}
+.ta-chart-hit:focus-visible {outline:none;stroke:var(--blue);stroke-width:1.5}
+.ta-chart-data {font-size:12px;color:var(--muted);margin-top:10px}
+.ta-chart-data summary {cursor:pointer;font-weight:700;color:var(--blue);padding:5px 0}
+.ta-chart-data .analytics-table-wrap {margin-top:8px;margin-bottom:0}
+.ta-chart-empty {color:var(--muted);font-size:13px;padding:22px 0}
+@media(prefers-reduced-motion:no-preference){.ta-chart-highlight{transition:opacity 160ms ease}.ta-chart-bar{animation:ta-chart-appear 360ms ease-out}.ta-chart-line{animation:ta-chart-appear 420ms ease-out}@keyframes ta-chart-appear{from{opacity:.2}to{opacity:1}}}
+@media(max-width:850px){.ta-chart-grid-layout{grid-template-columns:1fr}.ta-chart-card{padding:14px}}
