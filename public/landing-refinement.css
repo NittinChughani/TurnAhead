@@ -169,3 +169,6 @@
  @keyframes ta-tag-arrive{from{translate:0 12px;opacity:.4}to{translate:0 0;opacity:1}}
  @keyframes ta-arrow-arrive{from{translate:-45px 38px;opacity:.25}to{translate:0 0;opacity:1}}
 }
+
+/* Keep the large type; compact mobile whitespace now that the extra CTA is gone. */
+@media(max-width:590px){.ta-landing .hero.ta-hero-stage{gap:16px;padding-top:22px;padding-bottom:12px}.ta-hero-stage .hero-copy h1{margin:12px 0}.ta-hero-stage .hero-actions{margin-top:14px}.ta-hero-stage .hero-copy>.ta-hero-caption{margin-top:11px}}

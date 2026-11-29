@@ -1,4 +1,4 @@
-// Watermelon UI Show QR, MIT, f79dc8fa1aa60088b32953ea3b402e05514664f5; real public demo URL and accessible controls.
+// Watermelon UI Show QR, MIT, f79dc8fa1aa60088b32953ea3b402e05514664f5; public homepage URL and accessible controls.
 'use client';
 
 import { X, Link } from 'lucide-react';
@@ -112,7 +112,7 @@ export const ShowQr = ({
                   </motion.div>
 
                   <div className="flex w-full items-center gap-2">
-                    <motion.button type="button" aria-label={isCopied?"Copied demo link":"Copy demo link"}
+                    <motion.button type="button" aria-label={isCopied?"Copied link":"Copy link"}
                       className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border border-gray-200 bg-white p-2 text-sm font-medium dark:border-white/10 dark:bg-neutral-950"
                       onClick={async () => {
                         try { await navigator.clipboard.writeText(value); setIsCopied(true);setCopyError(false);onCopy?.(); } catch {setCopyError(true);}
@@ -130,7 +130,7 @@ export const ShowQr = ({
                       <motion.span layout>Link</motion.span>
                     </motion.button>
 
-                    <button type="button" ref={closeRef} aria-label="Close demo QR"
+                    <button type="button" ref={closeRef} aria-label="Close QR code"
                       className="flex cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white p-2 dark:border-white/10 dark:bg-neutral-950"
                       onClick={() => {
                         setIsExpanded(false);
@@ -140,7 +140,7 @@ export const ShowQr = ({
                       <X />
                     </button>
                   </div>
-                  {copyError && <a href={value} className="text-sm text-primary">Open demo link</a>}
+                  {copyError && <a href={value} className="text-sm text-primary">Open link</a>}
                 </motion.div>
               )}
             </AnimatePresence>
