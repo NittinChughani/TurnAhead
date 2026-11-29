@@ -23,3 +23,10 @@ html[data-theme="dark"] .ta-chart-card {--chart-green:#5bd5b9;--chart-amber:#e9b
 .ta-chart-empty {color:var(--muted);font-size:13px;padding:22px 0}
 @media(prefers-reduced-motion:no-preference){.ta-chart-highlight{transition:opacity 160ms ease}.ta-chart-bar{animation:ta-chart-appear 360ms ease-out}.ta-chart-line{animation:ta-chart-appear 420ms ease-out}@keyframes ta-chart-appear{from{opacity:.2}to{opacity:1}}}
 @media(max-width:850px){.ta-chart-grid-layout{grid-template-columns:1fr}.ta-chart-card{padding:14px}}
+
+.ta-bklit[hidden],.ta-chart-scroll[hidden],.ta-bklit-inspect[hidden]{display:none!important}
+.ta-bklit {position:relative;min-width:0;--chart-background:var(--paper);--chart-foreground:var(--ink);--chart-foreground-muted:var(--muted);--chart-label:var(--muted);--chart-line-primary:var(--blue);--chart-line-secondary:var(--chart-green);--chart-crosshair:var(--muted);--chart-grid:var(--line);--chart-indicator-color:var(--blue);--chart-tooltip-background:var(--paper)}
+.ta-bklit-inspect {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin:8px 0}
+.ta-bklit-inspect select {max-width:100%;min-width:0;background:var(--paper-soft);border:1px solid var(--line);border-radius:8px;padding:6px;color:var(--ink);font:inherit}
+.ta-bklit-tip {background:var(--paper);color:var(--ink);padding:8px 10px;white-space:nowrap;font-size:11px;border-radius:8px}
+.ta-bklit-tip>div {margin-top:4px}

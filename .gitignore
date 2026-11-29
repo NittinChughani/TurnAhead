@@ -6,3 +6,7 @@ node_modules/
 *.log
 *.sqlite*
 .DS_Store
+ui-build/.upstream/
+ui-build/.watermelon-render.cjs
+ui-build/.utilities.css
+public/vendor/

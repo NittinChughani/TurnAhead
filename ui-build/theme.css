@@ -1,0 +1,13 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./watermelon";
+@source "./bklit.tsx";
+@source "./.upstream/bklit/packages/ui/src/charts";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@theme inline {
+ --color-background:var(--paper); --color-foreground:var(--ink); --color-card:var(--paper);
+ --color-card-foreground:var(--ink); --color-muted:var(--paper-soft);
+ --color-muted-foreground:var(--muted); --color-primary:var(--blue);
+ --color-border:var(--line); --color-chart-label:var(--muted);
+ --color-chart-foreground:var(--ink); --color-chart-foreground-muted:var(--muted);
+}
