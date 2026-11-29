@@ -16,7 +16,8 @@ test('owner workspace renders analytics, exports a real PDF, navigates setup and
  await expect(page.locator('#analytics-output')).toContainText('Patient experience');
  await expect(page.locator('.ta-chart-card')).toHaveCount(7);
  const volume=page.locator('.ta-chart-card').filter({has:page.getByRole('heading',{name:'Daily ticket volume',exact:true})});
- await volume.locator('.ta-chart-hit').first().focus();
+ await expect(volume.locator('[data-bklit-ready=true] [data-bklit-component=BarChart] svg').first()).toBeVisible({timeout:15000});
+ await volume.getByRole('combobox',{name:'Daily ticket volume data point'}).selectOption('0');
  await expect(volume.locator('.ta-chart-readout')).toContainText('Issued: 1');
  await expect(volume.locator('.ta-chart-readout')).toContainText('Completed: 1');
  await volume.locator('summary').click();

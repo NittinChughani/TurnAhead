@@ -38,6 +38,27 @@ function plot(container,{title,description,rows,series,type='bar',unit='',fixedM
  let active=-1;
  function select(i){if(active>=0)groups[active].classList.remove('is-selected');active=i;groups[i].classList.add('is-selected');const r=rows[i];readout.textContent=r.label+' · '+series.map(s=>s.label+': '+fmt(r[s.key])+(valid(r[s.key])&&unit?' '+unit:'')).join(' · ');}
  rows.forEach((r,i)=>{const a=svg('rect',{x:L+i*step,y:T,width:step,height:ph,fill:'transparent',tabindex:0,role:'button','aria-label':r.label+' — '+series.map(s=>s.label+': '+fmt(r[s.key])).join(', '),class:'ta-chart-hit'});a.addEventListener('pointerenter',()=>select(i));a.addEventListener('focus',()=>select(i));a.addEventListener('click',()=>select(i));a.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i);}});graph.append(a);});
+ // Built deployments enhance eligible charts with the genuine Bklit component.
+ // Keep the native renderer for sparse time series (upstream path maps missing values to zero),
+ // one-point lines, and any unavailable or failed enhancement.
+ if(document.documentElement.dataset.builtUi==='1'&&(type==='bar'||rows.length>1&&rows.every(r=>series.every(s=>valid(r[s.key]))))){
+  const host=el('div','ta-ui-island ta-bklit');host.setAttribute('aria-label',title+' interactive chart');
+  host.hidden=true;card.insertBefore(host,scroll);
+  const label=el('label','ta-bklit-inspect','Inspect data point');
+  const chooser=el('select');chooser.setAttribute('aria-label',title+' data point');
+  rows.forEach((r,i)=>{const option=el('option',null,r.label);option.value=String(i);chooser.append(option);});
+  chooser.addEventListener('change',()=>select(Number(chooser.value)));label.append(chooser);label.hidden=true;card.insertBefore(label,scroll);
+  import('./vendor/bklit.mjs?v=1').then(({mountBklit})=>{
+   if(!host.isConnected)return;
+   host.hidden=false;host.style.position='absolute';host.style.visibility='hidden';host.style.width=scroll.clientWidth+'px';
+   let dispose,observer,failed=false;
+   const fail=()=>{failed=true;host.hidden=true;scroll.hidden=false;label.hidden=true;queueMicrotask(()=>{observer?.disconnect();dispose?.();});};
+   const ready=()=>{if(failed||!host.isConnected)return;host.style.position='';host.style.visibility='';host.style.width='';scroll.hidden=true;label.hidden=false;host.dataset.bklitReady='true';select(Number(chooser.value));};
+   dispose=mountBklit(host,{rows,series,type,unit,fixedMax},ready,fail);
+   observer=new MutationObserver(()=>{if(!host.isConnected){observer.disconnect();dispose();}});
+   observer.observe(document.getElementById('analytics-output'),{childList:true,subtree:true});
+  }).catch(()=>{host.hidden=true;scroll.hidden=false;label.hidden=true;});
+ }
  const details=el('details','ta-chart-data');details.append(el('summary',null,'View data table'));const table=el('table'),thead=el('thead'),tr=el('tr');['Period / group',...series.map(s=>s.label+(unit?' ('+unit+')':''))].forEach(l=>{const th=el('th',null,l);th.scope='col';tr.append(th);});thead.append(tr);table.append(thead);const tbody=el('tbody');for(const r of rows){const row=el('tr');row.append(el('td',null,r.label));series.forEach(s=>row.append(el('td',null,fmt(r[s.key]))));tbody.append(row);}table.append(tbody);const wrap=el('div','analytics-table-wrap');table.className='analytics-table';wrap.append(table);details.append(wrap);card.append(details);
 }
 const series=(key,label)=>({key,label});

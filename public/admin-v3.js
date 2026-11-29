@@ -1,4 +1,4 @@
-import {mountAnalyticsCharts} from './analytics-charts.js?v=1';
+import {mountAnalyticsCharts} from './analytics-charts.js?v=2';
 import {loadAnalytics} from './analytics-store.js?v=4.0.0-ui.1';
 import {buildAnalytics,reportRows,analyticsCSV} from './analytics-engine.js?v=3.1.0';
 import {hospitalCustomization,validateCustomization,compressHospitalLogo,applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
