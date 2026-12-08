@@ -1,4 +1,4 @@
-name: Deploy TurnAhead to GitHub Pages
+name: Deploy website
 on:
   push:
     branches: [main]

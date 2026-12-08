@@ -1,4 +1,4 @@
-name: Browser workflows
+name: Browser tests
 on:
   pull_request:
   workflow_dispatch:
