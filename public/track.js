@@ -2,16 +2,16 @@ import {configured,helpfulError} from './firebase.js';
 import {getHospital} from './org-store.js?v=3.3.1';
 import {applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
 import {registerTurnPush} from './push-client.js';
-import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=3.3.1';
+import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=4.0.4';
 import {t as tfn,bindLanguage} from './locale.js?v=2.6.1';
 import {nearTurnMilestone,shouldApplyTicket} from './v26-engine.js?v=2.6.3';
 import {dayKey,refinedWaitingEstimate,effectiveTicketStatus,approximateTurnTime,patientDisplayName,doctorQueueSummary,callHistoryLine} from './queue-engine.js?v=3.3.0';
 import {persistent,session} from './reliability.js?v=3.2.0';
-import {trackingURL,receiptDetails,buildTicketPDF} from './patient-ticket.js?v=3.3.3';
+import {trackingURL,receiptDetails,buildTicketPDF} from './patient-ticket.js?v=4.0.4';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const ticketId=params.get('ticket'),hospitalId=params.get('hospital');
-const legacy=!hospitalId;
+
 let facility='Your hospital',currentTicket=null,currentQueue=null,stopQueue=null,subscribedQueueId=null,alerts=false,vibrationEnabled=false,hadLoaded=false,lastStatus='',lastAhead=null,lastConfirmed=0,refreshing=false,lastRefresh=0,missingConfirmed=false;
 const loader=$('track-loading');
 setTimeout(()=>{if(!loader.hidden)$('track-loading-note').textContent='Still connecting. Your queue will appear as soon as the live service responds.';},3200);
@@ -46,7 +46,7 @@ function applyTicket(ticket){
   update();
 }
 async function syncTicket(force=false){
-  if(refreshing||!navigator.onLine||!ticketId||!configured)return;
+  if(refreshing||!navigator.onLine||!ticketId||!hospitalId||!configured)return;
   if(Date.now()-lastRefresh<(force?5000:60000))return;
   refreshing=true;lastRefresh=Date.now();setSyncStatus();
   try{
@@ -79,7 +79,7 @@ function update(){
   const eta=validWait&&!doctorQueue.paused?approximateTurnTime(estimate):null;
   $('track-eta-clock').textContent=eta?`Around ${eta.clock} (PKT) · estimate only`:'';
   $('track-serving').textContent=doctorQueue?.active?.code||'—';
-  $('track-message').textContent=shownStatus==='called'?tfn('turnMessage',{counter:t.calledCounter||'reception'}):shownStatus==='waiting'&&t.recallCount?'Your ticket has been recalled. You are back in the queue for your doctor.':shownStatus==='completed'&&t.recallCount?'Your recalled turn was completed. Thank you for visiting.':shownStatus==='skipped'&&t.recallCount?'Your recalled turn was marked missed again. Please ask reception for help.':legacy?'This uses the older queue system. Please request a new QR ticket.':doctorQueue?.paused&&validWait?tfn('paused'):tfn(({waiting:'pleaseWait',completed:'completedMessage',skipped:'missedMessage'}[shownStatus]||shownStatus));
+  $('track-message').textContent=shownStatus==='called'?tfn('turnMessage',{counter:t.calledCounter||'reception'}):shownStatus==='waiting'&&t.recallCount?'Your ticket has been recalled. You are back in the queue for your doctor.':shownStatus==='completed'&&t.recallCount?'Your recalled turn was completed. Thank you for visiting.':shownStatus==='skipped'&&t.recallCount?'Your recalled turn was marked missed again. Please ask reception for help.':doctorQueue?.paused&&validWait?tfn('paused'):tfn(({waiting:'pleaseWait',completed:'completedMessage',skipped:'missedMessage'}[shownStatus]||shownStatus));
   const pct=validWait?Math.max(10,Math.min(95,Math.round(100/(ahead+1)))):shownStatus==='called'||shownStatus==='completed'?100:0;
   const progress=$('track-progress-bar').parentElement;progress.setAttribute('role','progressbar');progress.setAttribute('aria-label','Approximate queue progress');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.setAttribute('aria-valuenow',String(pct));progress.setAttribute('aria-valuetext',validWait?ahead+' ahead':shownStatus);
   const delay=$('track-delay');delay.hidden=!validWait||(!doctorQueue.paused&&!doctorQueue.pauseReason);delay.textContent=doctorQueue?.paused?'Queue paused. Please wait for reception to resume.':({'running-late':'Doctor is running behind schedule.','unexpected-delay':'Unexpected delay. Please remain near reception.','extended-service':'Current appointment is taking longer than expected.'}[doctorQueue?.pauseReason]||'');
@@ -104,7 +104,7 @@ const nearModal=$('near-popup');
 const milestonePriority={near:1,next:2,called:3};
 let currentlyShown=null;
 function showNearTurn(ticket,status,ahead){
-  if(document.visibilityState!=='visible'||!ticketId||legacy)return;
+  if(document.visibilityState!=='visible'||!ticketId||!hospitalId)return;
   const kind=nearTurnMilestone(status,ahead);
   if(!kind)return;
   const phase=`turnahead-v26-near:${hospitalId}:${ticketId}:${ticket.recallCount||0}`;
@@ -152,7 +152,7 @@ function showFeedbackSuccess(){
   feedbackSuccessTimer=setTimeout(closeFeedbackSuccess,5000);
 }
 function renderFeedback(status){
-  if(legacy||status!=='completed'||document.visibilityState!=='visible'||feedbackSending||!feedbackModal.hidden||!feedbackSuccess.hidden)return;
+  if(!hospitalId||status!=='completed'||document.visibilityState!=='visible'||feedbackSending||!feedbackModal.hidden||!feedbackSuccess.hidden)return;
   if(persistent.getItem(feedbackSeenKey)==='yes'||persistent.getItem(feedbackSubmittedKey)==='yes')return;
   // Completion takes priority over the near-turn alert.
   nearModal.hidden=true;currentlyShown=null;
@@ -196,15 +196,19 @@ $('enable-alerts').addEventListener('click',async()=>{
   if(vibrationEnabled)navigator.vibrate(40);
   if('Notification' in window&&window.isSecureContext)alerts=(await Notification.requestPermission())==='granted';
   let pushNote='Keep this page open for live browser alerts.';
-  if(alerts&&!legacy&&hospitalId){try{const push=await registerTurnPush(hospitalId,ticketId);pushNote=push.reason;}catch(err){console.warn('Background push not registered:',err);pushNote='Background push unavailable. Live alerts still work while this page stays open.';}}
+  if(alerts&&hospitalId){try{const push=await registerTurnPush(hospitalId,ticketId);pushNote=push.reason;}catch(err){console.warn('Background push not registered:',err);pushNote='Background push unavailable. Live alerts still work while this page stays open.';}}
   $('alert-state').textContent=[alerts?'Browser alerts enabled':'Browser alerts unavailable',vibrationEnabled?'Vibration supported':'Vibration not supported',pushNote].join(' · ');
   $('enable-alerts').textContent='Turn alerts configured ✓';
 });
 if(!configured)fail('This website is not connected to Firebase yet. Please contact reception.');
-else if(!ticketId||!/^[A-Za-z0-9]{20}$/.test(ticketId)||(hospitalId&&!/^[A-Za-z0-9]{20}$/.test(hospitalId)))
+else if(ticketId&&!hospitalId&&/^[A-Za-z0-9]{20}$/.test(ticketId)){
+  clearPrivateTicket();
+  fail('This ticket link uses the retired queue system. Please request a new QR ticket from reception.');
+}
+else if(!ticketId||!/^[A-Za-z0-9]{20}$/.test(ticketId)||!/^[A-Za-z0-9]{20}$/.test(hospitalId||''))
   fail('No valid ticket was supplied. Scan the QR code on your receipt to open your queue status.');
 else{
-  if(!legacy)getHospital(hospitalId).then(h=>{facility=h.name;applyHospitalBrand(h);update();}).catch(err=>console.warn('Hospital name unavailable:',helpfulError(err)));
+  getHospital(hospitalId).then(h=>{facility=h.name;applyHospitalBrand(h);update();}).catch(err=>console.warn('Hospital name unavailable:',helpfulError(err)));
   observeTicket(hospitalId,ticketId,(t,meta)=>{
     if(!t){if(meta?.fromCache){syncTicket(true);return;}missingTicket();return;}
     applyTicket(t);

@@ -5,12 +5,6 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function verified() { return signedIn() && request.auth.token.email_verified == true && request.auth.token.email is string; }
     function email() { return request.auth.token.email.lower(); }
-    // Time-limited compatibility for the existing live v2.0 pilot during rollout.
-    function legacyStaff() {
-      return signedIn() && request.time < timestamp.date(2026, 12, 12) &&
-        exists(/databases/$(database)/documents/staff/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
-    }
     function memberPath(hid,uid) {
       return /databases/$(database)/documents/memberships/$(hid + '_' + uid);
     }
@@ -506,37 +500,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // v2.0 compatibility expires 12 December 2026. This allows a safe,
-    // rules-first rollout; it must be removed after existing queues finish.
-    // Legacy patient reads remain available by unpredictable ticket ID.
-    match /tickets/{ticketId} {
-      allow get: if true;
-      allow list: if legacyStaff();
-      allow create, update: if legacyStaff() && validTicket(request.resource.data);
-      allow delete: if false;
-    }
-    match /queues/{queueId} {
-      allow get, list: if true;
-      allow create, update: if legacyStaff() && validQueue(request.resource.data);
-      allow delete: if false;
-    }
-    match /staff/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list, write: if false;
-    }
-    match /controls/{id} {
-      allow get: if legacyStaff();
-      allow list: if false;
-      allow create, update: if legacyStaff() && validControl(request.resource.data);
-      allow delete: if false;
-    }
-    match /meta/{id} {
-      allow get: if legacyStaff() && id == 'sequence';
-      allow list, delete: if false;
-      allow create, update: if legacyStaff() && id == 'sequence' &&
-        request.resource.data.keys().hasOnly(['nextPrefix']) &&
-        request.resource.data.nextPrefix is int && request.resource.data.nextPrefix >= 1;
-    }
+    // Retired v2.0 top-level paths are denied by the default rule below.
     match /{document=**} { allow read, write: if false; }
   }
 }

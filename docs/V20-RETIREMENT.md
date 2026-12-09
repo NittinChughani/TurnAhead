@@ -1,0 +1,5 @@
+# Retirement of the v2.0 compatibility paths
+
+The current application uses hospital-scoped records and membership checks. The old top-level `staff`, `tickets`, `queues`, `controls` and `meta` paths are now denied to all client access, with no time-based exception. Existing documents are not deleted. Older layouts inside current hospital paths remain supported.
+
+Before publishing, confirm your test account is a member of its current hospital and no active queue or QR ticket depends on the old paths. Test the pull request in the isolated emulator and browser suites. After the reviewed changes merge, publish the **complete** `firestore.rules` file in the TurnAhead operational Firebase project (`turnahead-b34f9`), not the TCC project. GitHub Pages deployment alone does not publish Firestore rules. Verify current hospital login, ticket creation, QR tracking, calling, completion and archive access with fictional records. An old ticket-only QR link should request a new QR ticket. Keep historical records intact. No Firebase project or Cloudflare setting changes are required.

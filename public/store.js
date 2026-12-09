@@ -74,17 +74,17 @@ export function observeTickets(hid,next,error,maxItems=25){
     snap=>next(snap.docs.map(d=>({id:d.id,...d.data()}))),error);
 }
 export function observeTicket(hid,id,next,error){
-  return onSnapshot(hid?ticketDoc(hid,id):doc(db,'tickets',id),{includeMetadataChanges:true},
+  return onSnapshot(ticketDoc(hid,id),{includeMetadataChanges:true},
     snap=>next(snap.exists()?{id:snap.id,...snap.data(),_fromCache:snap.metadata.fromCache}:null,{fromCache:snap.metadata.fromCache}),error);
 }
 /** Force a network read on Safari resume/foreground; never mistake stale cache for live status. */
 export async function fetchTicketFromServer(hid,id){
-  const snap=await getDocFromServer(hid?ticketDoc(hid,id):doc(db,'tickets',id));
+  const snap=await getDocFromServer(ticketDoc(hid,id));
   return snap.exists()?{id:snap.id,...snap.data(),_fromCache:false}:null;
 }
 
 export function observeQueue(hid,id,next,error){
-  return onSnapshot(hid?qDoc(hid,id):doc(db,'queues',id),snap=>next(snap.exists()?publicQueue(id,snap.data()):null),error);
+  return onSnapshot(qDoc(hid,id),snap=>next(snap.exists()?publicQueue(id,snap.data()):null),error);
 }
 export async function createQueue(hid,name){
   name=name.trim();if(name.length<3||name.length>45)throw Error('Department name must be 3–45 characters.');

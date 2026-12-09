@@ -1,7 +1,7 @@
 /** Patient's private queue receipt. No server processing, no new database writes. */
 export function trackingURL(locationHref,ticketId,hospitalId){
- if(!/^[A-Za-z0-9]{20}$/.test(ticketId||'')||(hospitalId&&!/^[A-Za-z0-9]{20}$/.test(hospitalId)))throw Error('Invalid ticket tracking link.');
- const url=new URL(locationHref);url.search='';url.hash='';url.searchParams.set('ticket',ticketId);if(hospitalId)url.searchParams.set('hospital',hospitalId);return url.href;
+ if(!/^[A-Za-z0-9]{20}$/.test(ticketId||'')||!/^[A-Za-z0-9]{20}$/.test(hospitalId||''))throw Error('Invalid ticket tracking link.');
+ const url=new URL(locationHref);url.search='';url.hash='';url.searchParams.set('ticket',ticketId);url.searchParams.set('hospital',hospitalId);return url.href;
 }
 export function receiptDetails(ticket,facility){
  const clean=(value,fallback='Not recorded')=>String(value||fallback);

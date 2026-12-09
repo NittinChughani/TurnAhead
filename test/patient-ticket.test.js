@@ -7,6 +7,8 @@ test('patient export keeps current ticket and private QR, excludes unrelated URL
  const url=trackingURL('https://example.test/TurnAhead/track.html?unrelated=1#other',ticket,hospital);
  assert.equal(url,'https://example.test/TurnAhead/track.html?ticket='+ticket+'&hospital='+hospital);
  assert.throws(()=>trackingURL(url,'invalid',hospital));
+ assert.throws(()=>trackingURL(url,ticket,null));
+ assert.throws(()=>trackingURL(url,ticket,'invalid'));
  const d=receiptDetails({code:'RAD-009',queueName:'Radiology',patientName:'Fictional Patient',patientGender:'male',doctorName:'Demo Doctor',roomNumber:'2',dayKey:'2026-11-27'},'Demo hospital');
  assert.equal(d.filename,'TurnAhead-RAD-009.pdf');assert.deepEqual(d.rows[0],['Patient','Mr Fictional Patient']);assert.deepEqual(d.rows[1],['Department','Radiology']);
 });

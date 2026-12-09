@@ -189,3 +189,12 @@ test('today and expanded months show three compact cards on desktop and reflow o
  for(const [width,columns] of [[800,2],[390,1]]){await page.setViewportSize({width,height:900});for(const grid of [today,earlier]){expect((await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(' ').length).toBe(columns);}}
  await expect(months.nth(1)).not.toHaveAttribute('open','');
 });
+
+test('retired ticket links request a new QR without displaying private ticket data',async({page})=>{
+ await mockWorkspace(page,'receptionist');const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/track.html?ticket='+'T'.repeat(20));
+ await expect(page.locator('#track-error')).toContainText('retired queue system');
+ await expect(page.locator('#track-content')).toBeHidden();
+ await expect(page.locator('#track-code')).toBeEmpty();
+ expect(errors).toEqual([]);
+});

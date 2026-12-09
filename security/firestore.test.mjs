@@ -304,3 +304,23 @@ test('commercial capacity reads are isolated to active members and valid staff i
  await assertFails(getDoc(p(invitee,'commercialPolicy','current')));
  await assertFails(getDoc(p(invitee,'commercialUsage','staff')));
 });
+
+test('retired v2.0 top-level paths deny all client access even to active legacy staff',async()=>{
+ const old=[['staff','legacy-only',{active:true}],['tickets',tid,waiting],['queues',department,seedTicket.queue],['controls',department,initialControl()],['meta','sequence',{nextPrefix:1}]];
+ await env.withSecurityRulesDisabled(async ctx=>{
+  const db=ctx.firestore();await Promise.all(old.map(([group,id,data])=>setDoc(doc(db,group,id),data)));
+ });
+ for(const db of [env.unauthenticatedContext().firestore(),user('legacy-only'),user('owner')]){
+  for(const [group,id,data] of old){
+   const ref=doc(db,group,id);
+   await assertFails(getDoc(ref));await assertFails(getDocs(collection(db,group)));
+   await assertFails(setDoc(ref,data));await assertFails(deleteDoc(ref));
+   if(group!=='staff')await assertFails(setDoc(doc(db,group,'new-document'),data));
+  }
+ }
+ const patient=env.unauthenticatedContext().firestore();
+ await assertSucceeds(getDoc(p(patient,'tickets',tid)));
+ await assertSucceeds(getDocs(collection(patient,'hospitals',h,'queues')));
+ await assertSucceeds(getDoc(p(user('staff'),'controls',department)));
+ await assertFails(getDoc(p(user('legacy-only'),'controls',department)));
+});
