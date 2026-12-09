@@ -201,8 +201,10 @@ $('enable-alerts').addEventListener('click',async()=>{
   $('enable-alerts').textContent='Turn alerts configured ✓';
 });
 if(!configured)fail('This website is not connected to Firebase yet. Please contact reception.');
-else if(ticketId&&!hospitalId&&/^[A-Za-z0-9]{20}$/.test(ticketId))
+else if(ticketId&&!hospitalId&&/^[A-Za-z0-9]{20}$/.test(ticketId)){
+  clearPrivateTicket();
   fail('This ticket link uses the retired queue system. Please request a new QR ticket from reception.');
+}
 else if(!ticketId||!/^[A-Za-z0-9]{20}$/.test(ticketId)||!/^[A-Za-z0-9]{20}$/.test(hospitalId||''))
   fail('No valid ticket was supplied. Scan the QR code on your receipt to open your queue status.');
 else{
