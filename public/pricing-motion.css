@@ -3,7 +3,7 @@
  .pricing-marketing .commercial-switch button {transition:transform var(--ta-fast) var(--ta-ease),background-color var(--ta-fast) ease,color var(--ta-fast) ease,box-shadow var(--ta-mid) ease}
  .pricing-marketing .commercial-switch button:active {transform:scale(.975,.96)}
  .pricing-marketing .commercial-switch button[aria-pressed=true] {box-shadow:0 3px 10px #1461d726}
- @keyframes billing-cycle-in {from {translate:0 5px;opacity:.8}to {translate:0 0;opacity:1}}
- .pricing-marketing .commercial-plans .plan-card {animation:billing-cycle-in 240ms var(--ta-ease)}
 }
 @media(prefers-reduced-motion:reduce){.pricing-marketing .commercial-switch button,.pricing-marketing .commercial-plans .plan-card {transition:none;animation:none}}
+
+.pricing-marketing .plan-price{font-variant-numeric:tabular-nums;white-space:normal}
