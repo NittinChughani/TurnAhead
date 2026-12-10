@@ -6,9 +6,9 @@ import {readActivity} from './activity-store.js?v=3.3.0';
 import {configured,auth,helpfulError} from './firebase.js';
 import {observeAuth,login,logout,refreshVerification,requestVerification,resolveWorkspace,getHospital,
   watchMembership,watchHospitalMembers,watchInvitations,inviteStaff,revokeInvitation,updateStaff,renameHospital,updateRecallGrace,sendStaffPasswordReset,updateOwnProfilePhoto} from './org-store.js?v=4.0.1';
-import {observeQueues,observeTickets,createQueue,listHistoryDays,readHistory,readTicketChanges,searchHistoryDate} from './store.js?v=4.0.1';
+import {observeQueues,observeTickets,createQueue,listHistoryDays,readHistory,readTicketChanges,searchHistoryDate} from './store.js?v=perf-1';
 import {canChangeRole,normalizeEmail,invitationLink,boardLink,staffGreeting} from './org-model.js';
-import {dayKey,patientDisplayName,ticketStatusLabel} from './queue-engine.js?v=2.6.2';
+import {dayKey,patientDisplayName,ticketStatusLabel} from './queue-engine.js?v=perf-1';
 import {watchDoctors,addDoctor,changeDoctor} from './doctors.js?v=3.3.1';
 import {avatarHTML,avatarContents,compressProfilePhoto} from './profile-photo.js';
 import {bindAccountMenu} from './account-menu.js?v=3.3.2';
@@ -70,7 +70,7 @@ function showGraceValue(minutes){
 $('recall-grace').addEventListener('change',toggleCustomGrace);
 function displayMetrics(){
   subscription.usage();
-  const active=departments.filter(q=>q.dayKey===dayKey());
+  const today=dayKey(),active=departments.filter(q=>q.dayKey===today);
   const waiting=active.reduce((n,q)=>n+q.waiting,0),inService=active.reduce((n,q)=>n+(q.activeCount||0),0);
   const completed=active.reduce((n,q)=>n+q.served,0);
   const avg=active.length?Math.round(active.reduce((n,q)=>n+q.avgMinutes,0)/active.length):0;
@@ -89,7 +89,7 @@ function issuingReceptionist(t){
 }
 function issuingCounter(t){return t.issuedCounter||'Not recorded on older tickets';}
 function renderTickets(){
-  const current=tickets.filter(t=>t.dayKey===dayKey());
+  const today=dayKey(),current=tickets.filter(t=>t.dayKey===today);
   $('patient-ticket-count').textContent=`Latest ${current.length} today · live`;
   $('patient-ticket-list').innerHTML=current.length?current.map(t=>`<div class="admin-person"><span class="activity-token">${esc(t.code)}</span><div class="person-info"><strong>${esc(patientDisplayName(t))} · ${esc(t.queueName||'Department')}</strong><small>${esc(t.doctorName?'Dr. '+t.doctorName:'Doctor not recorded')} · ${esc(t.roomNumber?'Room '+t.roomNumber:'Room not recorded')} · Issued ${esc(fmt(t.createdAt))} by ${esc(issuingReceptionist(t))} · ${esc(issuingCounter(t))} · Called ${esc(fmt(t.calledAt))} · ${t.attendance==='present'?(t.recallCount?'Recalled & completed':'Attended'):t.attendance==='missed'?'Missed':'Pending'}</small></div><span class="activity-state">${esc(ticketStatusLabel(t))}</span></div>`).join(''):'<div class="empty-state">No anonymous queue tickets in the recent sample today.</div>';
 }
@@ -126,7 +126,8 @@ function renderInvites(){
   }));
 }
 function renderDepartments(){
-  $('department-list').innerHTML=departments.length?departments.map(d=>`<div class="admin-person"><div class="person-avatar">${esc(d.prefix)}</div><div class="person-info"><strong>${esc(d.name)}</strong><small>${d.dayKey===dayKey()?d.waiting:0} waiting · ${d.activeCount?`${d.activeCount} doctor queue(s) serving`:d.paused?'Paused':'Ready'}</small></div><span class="role-chip">~${d.avgMinutes} MIN / PATIENT</span></div>`).join(''):'<div class="empty-state">Add the first department to begin tracking queues.</div>';
+  const today=dayKey();
+  $('department-list').innerHTML=departments.length?departments.map(d=>`<div class="admin-person"><div class="person-avatar">${esc(d.prefix)}</div><div class="person-info"><strong>${esc(d.name)}</strong><small>${d.dayKey===today?d.waiting:0} waiting · ${d.activeCount?`${d.activeCount} doctor queue(s) serving`:d.paused?'Paused':'Ready'}</small></div><span class="role-chip">~${d.avgMinutes} MIN / PATIENT</span></div>`).join(''):'<div class="empty-state">Add the first department to begin tracking queues.</div>';
 }
 function departmentOptions(selected=''){
   return '<option value="">Choose department</option>'+departments.map(d=>`<option value="${esc(d.id)}" ${selected===d.id?'selected':''}>${esc(d.name)}</option>`).join('');
