@@ -1,8 +1,8 @@
 import {configured,helpfulError} from './firebase.js';
 import {watchHospital} from './org-store.js?v=3.3.1';
 import {hospitalCustomization,applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
-import {observeQueues} from './store.js?v=3.3.1';
-import {dayKey,displayClock,doctorActiveCodes} from './queue-engine.js';
+import {observeQueues} from './store.js?v=perf-1';
+import {dayKey,displayClock,doctorActiveCodes} from './queue-engine.js?v=perf-1';
 import {t,bindLanguage} from './locale.js?v=2.6.1';
 import {announcementChanges} from './v26-engine.js?v=2.6.1';
 const {esc}=window.turnahead,el=document.getElementById('board-grid');
@@ -22,8 +22,9 @@ function clock(){
 }
 clock();setInterval(()=>{clock();const today=dayKey();if(today!==displayedDate){displayedDate=today;renderBoard(displayedQueues);}},1000);
 function renderBoard(queues){
+ const today=dayKey();
  el.innerHTML=queues.map(q=>{
-   if(q.dayKey!==dayKey())return `<article class="board-card"><div class="board-card-top">${esc(q.name)} <span>NEW DAY</span></div><div class="board-card-middle"><small>${esc(t('boardNewDay'))}</small><strong>—</strong></div><div class="board-card-bottom"><span>${esc(t('boardWait'))}</span><b>0</b></div></article>`;
+   if(q.dayKey!==today)return `<article class="board-card"><div class="board-card-top">${esc(q.name)} <span>NEW DAY</span></div><div class="board-card-middle"><small>${esc(t('boardNewDay'))}</small><strong>—</strong></div><div class="board-card-bottom"><span>${esc(t('boardWait'))}</span><b>0</b></div></article>`;
    const serving=doctorActiveCodes(q);
    const codes=serving.length?serving.slice(0,5).map(x=>`<span class="board-code-chip"><b>${esc(x.code)}</b><small>${esc(x.counter||'Reception')}</small></span>`).join(''):q.active?.code?`<span class="board-code-chip">${esc(q.active.code)}</span>`:'<strong>—</strong>';
    return `<article class="board-card"><div class="board-card-top">${esc(q.name)} <span>${q.paused?'PAUSED':'LIVE'}</span></div><div class="board-card-middle"><small>NOW SERVING · ${serving.length} DOCTOR${serving.length===1?'':'S'}</small><div class="board-active-codes">${codes}</div></div><div class="board-card-bottom"><span>${esc(t('boardWait'))}</span><b>${q.waiting}</b></div></article>`;

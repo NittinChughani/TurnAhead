@@ -6,11 +6,11 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {appendActivity} from './activity-store.js?v=3.3.0';
 import {planTicketChange,planDepartmentTransfer} from './ticket-change.js?v=3.3.0';
-import {mapLimited} from './reliability.js?v=3.2.0';
+import {mapLimited,singleFlight} from './reliability.js?v=perf-1';
 import {hospitalCustomization} from './hospital-custom.js?v=3.1.0';
 import {db,auth} from './firebase.js';
-import {dayKey,departmentPrefix,initialQueue,initialControl,normalizedQueue,
-  nextTicket,nextInLine,publicQueue,getDoctorLane,getDoctorControl,counterLabel,planDoctorCall,planDoctorFinish} from './queue-engine.js?v=2.6.2';
+import {dayKey,departmentPrefix,initialQueue,initialControl,normalizedQueue,needsQueueMaintenance,
+  nextTicket,nextInLine,publicQueue,getDoctorLane,getDoctorControl,counterLabel,planDoctorCall,planDoctorFinish} from './queue-engine.js?v=perf-1';
 import {ticketLink} from './org-model.js';
 import {cleanRoomNumber,doctorAvailable} from './doctor-model.js';
 import {planRecall,safeFeedback,graceMinutes} from './v26-engine.js?v=2.6.2';
@@ -62,9 +62,16 @@ export async function rollOverQueue(hid,id){
     tx.set(cr,initialControl());
   });
 }
-export async function rollOverAll(hid){
-  const list=await getDocs(collection(db,'hospitals',hid,'queues'));
-  await mapLimited(list.docs,4,q=>rollOverQueue(hid,q.id));
+const maintenanceFlight=singleFlight();
+export function rollOverAll(hid){
+  return maintenanceFlight(hid+':'+dayKey(),async()=>{
+    // Only authoritative queue snapshots can skip a transaction. Each selected
+    // queue is still rechecked inside its existing atomic transaction.
+    const list=await getDocsFromServer(collection(db,'hospitals',hid,'queues'));
+    const today=dayKey();
+    const candidates=list.docs.filter(q=>needsQueueMaintenance(q.data(),today));
+    await mapLimited(candidates,4,q=>rollOverQueue(hid,q.id));
+  });
 }
 export function observeQueues(hid,next,error){
   return onSnapshot(collection(db,'hospitals',hid,'queues'),{includeMetadataChanges:true},snap=>next(snap.docs.map(d=>publicQueue(d.id,d.data())).sort((a,b)=>a.name.localeCompare(b.name)),{confirmed:!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites}),error);

@@ -24,3 +24,13 @@ export async function mapLimited(items,concurrency,fn){
  await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{while(cursor<items.length){const i=cursor++;results[i]=await fn(items[i],i);}}));
  return results;
 }
+
+/** Share only simultaneous work for a key; failures and completed work can be retried. */
+export function singleFlight(){
+ const active=new Map();
+ return (key,work)=>{
+  if(active.has(key))return active.get(key);
+  const task=Promise.resolve().then(work).finally(()=>{if(active.get(key)===task)active.delete(key);});
+  active.set(key,task);return task;
+ };
+}

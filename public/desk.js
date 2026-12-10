@@ -4,8 +4,8 @@ import {observeAuth, login, logout, requestVerification, refreshVerification,
   resolveWorkspace, getHospital, watchMembership,updateOwnProfilePhoto,watchHospital} from './org-store.js?v=4.0.1';
 import {canManageStaff, canManageDepartments, boardLink, isStaffRole, staffGreeting} from './org-model.js';
 import {bootstrap, rollOverAll, observeQueues, observeTickets,
-  issueTicket, createQueue, performAction,recallMissedTicket,setDoctorDelay,changeWaitingTicket} from './store.js?v=3.3.1';
-import {dayKey,patientDisplayName,getDoctorLane,doctorActiveCodes,ticketStatusLabel} from './queue-engine.js?v=2.6.2';
+  issueTicket, createQueue, performAction,recallMissedTicket,setDoctorDelay,changeWaitingTicket} from './store.js?v=perf-1';
+import {dayKey,patientDisplayName,getDoctorLane,doctorActiveCodes,ticketStatusLabel} from './queue-engine.js?v=perf-1';
 import {watchDoctors} from './doctors.js?v=3.3.1';
 import {doctorAvailable} from './doctor-model.js';
 import {avatarContents,compressProfilePhoto} from './profile-photo.js';
@@ -100,17 +100,17 @@ function render(){
     $('queue-detail').querySelector('[data-delay-save]')?.addEventListener('click',async()=>{const reason=$('queue-detail').querySelector('[data-delay-select]').value,hid=currentHospital.id,epoch=workspaceEpoch,doctorId=selectedDoctor;const token=beginMutation();if(!token)return;try{await setDoctorDelay(hid,q.id,doctorId,reason);if(epoch===workspaceEpoch)notice('Delay notice updated.');}catch(e){if(epoch===workspaceEpoch)notice(helpfulError(e),true);}finally{endMutation(token);}});
     $('queue-detail').querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>action(q.id,selectedDoctor,btn.dataset.action,btn)));
   }else $('queue-detail').innerHTML=queueConfirmed?'<div class="empty-state">No department yet. Ask your hospital administrator to create one.</div>':'<div class="report-skeleton" aria-hidden="true"><i></i><i></i><b></b></div><p role="status">Connecting to departments…</p>';
-  const latest=tickets.filter(t=>t.dayKey===dayKey());
-  renderV26();
+  const today=dayKey(),latest=tickets.filter(t=>t.dayKey===today);
+  renderV26(today);
   if(!mutationAllowed())document.querySelectorAll('#queue-detail [data-action],#missed-list [data-recall],#issue-form [type=submit]').forEach(b=>b.disabled=true);
   else if(!$('issue-form').querySelector('[type=submit]').classList.contains('is-loading'))$('issue-form').querySelector('[type=submit]').disabled=false;
   $('activity-count').textContent=`${latest.length} recent`;
   $('recent-tickets').innerHTML=latest.length?latest.slice(0,14).map(t=>`<div class="activity-item"><div class="activity-token">${esc(t.code)}</div><div class="activity-main"><b>${esc(t.patientName||'Older ticket')} · ${esc(t.queueName||'Service desk')}</b><small>Dr. ${esc(t.doctorName||'—')} · ${esc(fmt(t.createdAt))}${t.calledCounter?' · '+esc(t.calledCounter):''}</small></div><span class="activity-state">${esc(ticketStatusLabel(t))}</span>${t.status==='waiting'?'<button type="button" class="btn btn-small btn-outline" data-change-ticket="'+esc(t.id)+'" '+(!mutationAllowed()?'disabled':'')+'>Edit / transfer</button>':''}</div>`).join(''):'<div class="empty-state">No tickets today. Create the first walk-in ticket to get started.</div>';
 }
-function renderV26(){
+function renderV26(today=dayKey()){
   if(!currentHospital)return;
   const minutes=graceMinutes(currentHospital.recallGraceMinutes);
-  const missed=tickets.filter(x=>x.dayKey===dayKey()&&recallEligibility(x,Date.now(),minutes,dayKey()).ok);
+  const now=Date.now(),missed=tickets.filter(x=>x.dayKey===today&&recallEligibility(x,now,minutes,today).ok);
   $('missed-list').innerHTML=missed.length?missed.map(x=>`<div class="v26-mini-item"><div><strong>${esc(x.code)} · ${esc(x.patientName)}</strong><small>Dr. ${esc(x.doctorName||'—')} · ${esc(x.queueName||'—')} · missed ${esc(fmt(x.finishedAt))} · ${minutes}-minute grace</small></div><button type="button" class="btn btn-small btn-outline" data-recall="${esc(x.id)}">${esc(t('recall'))}</button></div>`).join(''):`<div class="empty-state">${esc(t('noMissed'))}</div>`;
 }
 $('missed-list').addEventListener('click',async e=>{

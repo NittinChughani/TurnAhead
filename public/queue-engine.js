@@ -1,7 +1,17 @@
 /** Pure queue calculations, consistent ticket states and time formatting. */
 export const TIME_ZONE = 'Asia/Karachi';
+const dayFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:TIME_ZONE,calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'});
+const clockFormatters=new Map();
+function clockFormatter(timezone,seconds=false){
+  const key=timezone+'|'+seconds;
+  if(!clockFormatters.has(key))clockFormatters.set(key,new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'numeric',minute:'2-digit',...(seconds?{second:'2-digit'}:{}),hour12:true}));
+  return clockFormatters.get(key);
+}
 export function dayKey(date = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {timeZone: TIME_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+  // Locale output order differs across engines; construct the canonical date explicitly.
+  const parts=dayFormatter.formatToParts(date);
+  const part=type=>parts.find(p=>p.type===type).value;
+  return part('year')+'-'+part('month')+'-'+part('day');
 }
 /** Display codes use the first three letters, ignoring spaces and punctuation. */
 export function departmentPrefix(name) {
@@ -18,6 +28,10 @@ export function initialQueue(name='General OPD',prefix=departmentPrefix(name),to
   return {name,prefix,dayKey:today,lastNumber:0,waitingNumbers:[],active:null,served:0,avgMinutes:8,paused:false,lanes:{},createdAt:now,updatedAt:now};
 }
 export function initialControl(){return {pending:[],activeId:null,activeSince:null,lanes:{}};}
+/** Skip maintenance for current queues unless their untouched prefix needs migration. */
+export function needsQueueMaintenance(queue,today=dayKey()){
+  return queue.dayKey!==today || (queue.lastNumber===0&&!queue.waitingNumbers?.length&&!queue.active&&!queue.served&&queue.prefix!==departmentPrefix(queue.name));
+}
 export function normalizedQueue(queue,today=dayKey(),now=Date.now()){
   if(queue.dayKey===today)return {...queue};
   return {...queue,prefix:departmentPrefix(queue.name),dayKey:today,lastNumber:0,waitingNumbers:[],active:null,served:0,avgMinutes:8,paused:false,lanes:{},updatedAt:now};
@@ -72,7 +86,7 @@ export function approximateTurnTime(estimate,now=Date.now(),timezone=TIME_ZONE){
   if(!estimate)return null;
   const minutes=Math.max(0,Math.round((estimate.range[0]+estimate.range[1])/2));
   const when=new Date(now+minutes*60000);
-  const clock=new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'numeric',minute:'2-digit',hour12:true}).format(when);
+  const clock=clockFormatter(timezone).format(when);
   return {minutes,clock};
 }
 /** Doctor lanes share the department's daily sequence but advance independently. */
@@ -147,7 +161,7 @@ export function ticketStatusLabel(ticket){
 /** A ticket's call time survives Safari suspension and a subsequent completion. */
 export function callHistoryLine(ticket,timezone=TIME_ZONE){
   if(!ticket?.calledAt)return '';
-  const clock=new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(ticket.calledAt));
+  const clock=clockFormatter(timezone).format(new Date(ticket.calledAt));
   return `Reception called ${ticket.code} at ${clock}${ticket.calledCounter?' from '+ticket.calledCounter:''}.`;
 }
 /** Bound counter labels to predictable choices, not arbitrary HTML. */
@@ -165,7 +179,7 @@ export function patientDisplayName(patient){
   return title?`${title} ${name}`:name;
 }
 export function displayClock(date=new Date(),timezone=TIME_ZONE){
-  return new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(date);
+  return clockFormatter(timezone,true).format(date);
 }
 
 export function refinedWaitingEstimate(queue,number){

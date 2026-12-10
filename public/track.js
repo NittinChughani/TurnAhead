@@ -2,10 +2,10 @@ import {configured,helpfulError} from './firebase.js';
 import {getHospital} from './org-store.js?v=3.3.1';
 import {applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
 import {registerTurnPush} from './push-client.js';
-import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=4.0.4';
+import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=perf-1';
 import {t as tfn,bindLanguage} from './locale.js?v=2.6.1';
 import {nearTurnMilestone,shouldApplyTicket} from './v26-engine.js?v=2.6.3';
-import {dayKey,refinedWaitingEstimate,effectiveTicketStatus,approximateTurnTime,patientDisplayName,doctorQueueSummary,callHistoryLine} from './queue-engine.js?v=3.3.0';
+import {dayKey,refinedWaitingEstimate,effectiveTicketStatus,approximateTurnTime,patientDisplayName,doctorQueueSummary,callHistoryLine} from './queue-engine.js?v=perf-1';
 import {persistent,session} from './reliability.js?v=3.2.0';
 import {trackingURL,receiptDetails,buildTicketPDF} from './patient-ticket.js?v=4.0.4';
 const $=id=>document.getElementById(id);
@@ -87,7 +87,7 @@ function update(){
   $('track-progress-bar').style.width=`${pct}%`;
   $('progress-description').textContent=validWait?`${ahead===0?'You are next in line.':`${ahead} ${ahead===1?'person':'people'} ahead of you.`} Times can change; stay near reception.`:messages[shownStatus]||'';
   if(hadLoaded&&lastStatus!=='called'&&shownStatus==='called'&&vibrationEnabled&&typeof navigator.vibrate==='function'&&document.visibilityState==='visible'){
-    navigator.vibrate([280,120,280,120,380]);
+    try{navigator.vibrate([280,120,280,120,380]);}catch{vibrationEnabled=false;}
   }
   if(hadLoaded&&alerts&&'Notification' in window&&Notification.permission==='granted'){
     if(lastStatus!=='called'&&shownStatus==='called')notify('Your turn is ready',`${t.code} — please return to ${t.queueName}.`);
@@ -98,7 +98,7 @@ function update(){
   showNearTurn(t,shownStatus,validWait?ahead:null);renderFeedback(status);
   lastStatus=shownStatus;lastAhead=ahead;hadLoaded=true;setSyncStatus();
 }
-function notify(title,body){new Notification('TurnAhead: '+title,{body,icon:'./assets/favicon.png'});}
+function notify(title,body){try{new Notification('TurnAhead: '+title,{body,icon:'./assets/favicon.png'});}catch{ /* Mobile browsers may require service-worker notifications. Live status and in-page alerts still work. */ }}
 /** Permission-free modal. Persist each milestone per ticket on this device. */
 const nearModal=$('near-popup');
 const milestonePriority={near:1,next:2,called:3};
@@ -193,8 +193,8 @@ bindLanguage();
 $('enable-alerts').addEventListener('click',async()=>{
   vibrationEnabled=typeof navigator.vibrate==='function';
   // User tap enables vibration where supported; many browsers (especially iOS) ignore it.
-  if(vibrationEnabled)navigator.vibrate(40);
-  if('Notification' in window&&window.isSecureContext)alerts=(await Notification.requestPermission())==='granted';
+  if(vibrationEnabled){try{navigator.vibrate(40);}catch{vibrationEnabled=false;}}
+  if('Notification' in window&&window.isSecureContext){try{alerts=(await Notification.requestPermission())==='granted';}catch{alerts=false;}}
   let pushNote='Keep this page open for live browser alerts.';
   if(alerts&&hospitalId){try{const push=await registerTurnPush(hospitalId,ticketId);pushNote=push.reason;}catch(err){console.warn('Background push not registered:',err);pushNote='Background push unavailable. Live alerts still work while this page stays open.';}}
   $('alert-state').textContent=[alerts?'Browser alerts enabled':'Browser alerts unavailable',vibrationEnabled?'Vibration supported':'Vibration not supported',pushNote].join(' · ');

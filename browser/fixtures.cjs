@@ -1,7 +1,7 @@
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 async function mockWorkspace(page,role,options={}){
- const common=`export const hid='H'.repeat(20),did='D'.repeat(20),target='E'.repeat(20),tid='T'.repeat(20),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),now=Date.now();
+ const common=`export const hid='H'.repeat(20),did='D'.repeat(20),target='E'.repeat(20),tid='T'.repeat(20),parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),today=['year','month','day'].map(type=>parts.find(p=>p.type===type).value).join('-'),now=Date.now();
  export const hospital={id:hid,name:'Fictional hospital',ownerUid:'owner',status:'active'};
  export const member={uid:${JSON.stringify(role==='owner'?'owner':'staff')},role:${JSON.stringify(role)},hospitalId:hid,active:true,email:'fictional@example.test',displayName:'Demo staff',gender:'unspecified'};
  export const doctors=[{id:did,departmentId:'general-opd',departmentName:'General OPD',name:'Demo Doctor',roomNumber:'1',active:true},{id:target,departmentId:'radiology',departmentName:'Radiology',name:'Second Doctor',roomNumber:'2',active:true}];
