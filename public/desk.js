@@ -4,8 +4,8 @@ import {observeAuth, login, logout, requestVerification, refreshVerification,
   resolveWorkspace, getHospital, watchMembership,updateOwnProfilePhoto,watchHospital} from './org-store.js?v=4.0.1';
 import {canManageStaff, canManageDepartments, boardLink, isStaffRole, staffGreeting} from './org-model.js';
 import {bootstrap, rollOverAll, observeQueues, observeTickets,
-  issueTicket, createQueue, performAction,recallMissedTicket,setDoctorDelay,changeWaitingTicket} from './store.js?v=perf-1';
-import {dayKey,patientDisplayName,getDoctorLane,doctorActiveCodes,ticketStatusLabel} from './queue-engine.js?v=perf-1';
+  issueTicket, createQueue, performAction,recallMissedTicket,setDoctorDelay,changeWaitingTicket} from './store.js?v=receipt-2';
+import {dayKey,patientDisplayName,getDoctorLane,doctorActiveCodes,ticketStatusLabel,maintenanceCandidates} from './queue-engine.js?v=receipt-2';
 import {watchDoctors} from './doctors.js?v=3.3.1';
 import {doctorAvailable} from './doctor-model.js';
 import {avatarContents,compressProfilePhoto} from './profile-photo.js';
@@ -34,7 +34,17 @@ let stopQueues=null,stopTickets=null,stopMember=null,authEpoch=0,toastTimer,noti
 let pendingSignIn=false,pendingSignOut=false;
 const gate=operationGate();
 window.siteUpdateBlocked=()=>gate.busy;
-let queueConfirmed=false,workspaceEpoch=0;
+let queueConfirmed=false,workspaceEpoch=0,renderFrame=null,maintenanceKey=null;
+// Coalesce bursts of live snapshots, but keep immediate mutation and connection guards.
+function scheduleRender(){if(renderFrame!==null)return;renderFrame=requestAnimationFrame(()=>{renderFrame=null;render();});}
+function maintainConfirmedQueues(force=false){
+ if(!currentHospital||!queueConfirmed||!navigator.onLine)return;
+ const today=dayKey(),candidates=maintenanceCandidates(queues,today),key=today+'|'+candidates.map(q=>q.id).sort().join(',');
+ if(!force&&key===maintenanceKey)return;
+ maintenanceKey=key;if(!candidates.length)return;
+ const epoch=workspaceEpoch;
+ rollOverAll(currentHospital.id,queues).catch(e=>{if(epoch===workspaceEpoch){maintenanceKey=null;notice(helpfulError(e),true);}});
+}
 const connection=()=>({online:navigator.onLine,confirmed:queueConfirmed,pending:gate.busy});
 function mutationAllowed(){return Boolean(currentHospital&&canMutateQueue(connection()));}
 function updateConnection(){
@@ -62,7 +72,7 @@ const show=(id,visible)=>$(id).hidden=!visible;
 function view(name){if(name!=='login-view')loadingLogin(false);views.forEach(v=>show(v,v===name));show('logout',Boolean(auth?.currentUser));show('workspace-switch',name==='dashboard'&&memberships.filter(m=>isStaffRole(m.role)).length>1);show('public-board-link',name==='dashboard');accountMenu.show(name==='dashboard'&&Boolean(currentMember));show('admin-link',name==='dashboard'&&canManageStaff(currentMember?.role));window.scrollTo(0,0);}
 function toast(message,error=false){const el=$('toast');el.textContent=message;el.classList.toggle('error',error);show('toast',true);clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),4600);}
 function notice(message,error=false){const el=$('notice');el.textContent=message;el.classList.toggle('error',error);show('notice',true);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>show('notice',false),6000);}
-function stopSubscriptions(){workspaceEpoch++;queueConfirmed=false;stopQueues?.();stopTickets?.();stopMember?.();stopDoctors?.();stopHospital?.();stopHospital=null;stopQueues=stopTickets=stopMember=stopDoctors=null;doctors=[];
+function stopSubscriptions(){workspaceEpoch++;queueConfirmed=false;maintenanceKey=null;if(renderFrame!==null){cancelAnimationFrame(renderFrame);renderFrame=null;}stopQueues?.();stopTickets?.();stopMember?.();stopDoctors?.();stopHospital?.();stopHospital=null;stopQueues=stopTickets=stopMember=stopDoctors=null;doctors=[];
   if(!currentHospital){tickets=[];$('recent-tickets').replaceChildren();}}
 function refreshRole(){show('new-queue',canManageDepartments(currentMember?.role));show('admin-link',canManageStaff(currentMember?.role));$('role-chip').textContent=(currentMember?.role||'receptionist').toUpperCase();$('staff-greeting-name').textContent=currentMember?staffGreeting(currentMember):'';if(currentMember){const photo=avatarContents(currentMember,esc);$('staff-nav-avatar').innerHTML=photo;$('staff-profile-avatar').innerHTML=photo;}}
 function syncCounters(){
@@ -137,8 +147,8 @@ $('counter-select').addEventListener('change',e=>{
   render();
 });
 function connectQueueStream(hid,epoch){
- stopQueues?.();queueConfirmed=false;
- stopQueues=observeQueues(hid,(data,meta)=>{if(epoch!==workspaceEpoch)return;queues=data;queueConfirmed=Boolean(meta?.confirmed);render();},e=>{if(epoch!==workspaceEpoch)return;queueConfirmed=false;render();notice(helpfulError(e),true);});
+ stopQueues?.();queueConfirmed=false;maintenanceKey=null;
+ stopQueues=observeQueues(hid,(data,meta)=>{if(epoch!==workspaceEpoch)return;queues=data;queueConfirmed=Boolean(meta?.confirmed);updateConnection();scheduleRender();maintainConfirmedQueues();},e=>{if(epoch!==workspaceEpoch)return;queueConfirmed=false;render();notice(helpfulError(e),true);});
 }
 async function openHospital(member,resolved=null){
   stopSubscriptions();clearPrivateDesk();currentHospital=null;currentMember=null;show('dashboard',false);const epoch=workspaceEpoch;
@@ -158,13 +168,13 @@ async function openHospital(member,resolved=null){
     if(!updated?.active||!isStaffRole(updated.role)){toast('Your access to this hospital has been disabled.',true);stopSubscriptions();currentHospital=null;routeCurrentUser();return;}
     currentMember=updated;refreshRole();
   },e=>toast(helpfulError(e),true));
-  stopHospital=watchHospital(member.hospitalId,h=>{if(epoch!==workspaceEpoch||currentHospital?.id!==h.id)return;currentHospital=h;applyHospitalBrand(h);render();},e=>notice(helpfulError(e),true));
+  stopHospital=watchHospital(member.hospitalId,h=>{if(epoch!==workspaceEpoch||currentHospital?.id!==h.id)return;currentHospital=h;applyHospitalBrand(h);scheduleRender();},e=>notice(helpfulError(e),true));
   // Subscribe first: patients and reception see updates without waiting on daily maintenance.
   connectQueueStream(member.hospitalId,epoch);
-  stopTickets=observeTickets(member.hospitalId,data=>{if(epoch!==workspaceEpoch)return;tickets=data;render();},e=>notice(helpfulError(e),true),100);
-  stopDoctors=watchDoctors(member.hospitalId,data=>{if(epoch!==workspaceEpoch)return;doctors=data;refreshDoctorChoices();render();},e=>notice(helpfulError(e),true));
-  // Maintenance happens asynchronously and is idempotent.
-  (async()=>{if(canManageDepartments(member.role))await bootstrap(member.hospitalId);await rollOverAll(member.hospitalId);})().catch(e=>notice(helpfulError(e),true));
+  stopTickets=observeTickets(member.hospitalId,data=>{if(epoch!==workspaceEpoch)return;tickets=data;scheduleRender();},e=>notice(helpfulError(e),true),100);
+  stopDoctors=watchDoctors(member.hospitalId,data=>{if(epoch!==workspaceEpoch)return;doctors=data;refreshDoctorChoices();scheduleRender();},e=>notice(helpfulError(e),true));
+  // Bootstrap is still authorized and atomic. Rollover is driven by confirmed queue snapshots.
+  if(canManageDepartments(member.role))bootstrap(member.hospitalId).catch(e=>{if(epoch===workspaceEpoch)notice(helpfulError(e),true);});
 }
 async function routeCurrentUser(){
   const seq=++authEpoch;
@@ -233,8 +243,11 @@ $('issue-form').addEventListener('submit',async e=>{
   const b=e.target.querySelector('[type=submit]');b.disabled=true;b.classList.add('is-loading');
   try{
     if(selectedCounter>hospitalCustomization(currentHospital).counters)throw Error('Select a configured reception counter.');
+    const issueStarted=performance.now();
     const issued=await issueTicket(hid,q.id,$('patient-name').value,{patientGender:$('patient-gender').value,doctorId:$('patient-doctor').value,roomNumber:$('patient-room').value,counterNumber:counter});
     if(epoch!==workspaceEpoch)return;
+    // Local timing only: no patient data or identifiers in metrics; never uploaded.
+    const savedAt=performance.now();
     currentTicket=issued;
     const custom=hospitalCustomization(currentHospital);$('receipt-custom-note').textContent=custom.receiptNote;$('receipt-custom-note').hidden=!custom.receiptNote;
     $('receipt-facility').textContent=currentHospital.name;$('receipt-code').textContent=currentTicket.code;
@@ -243,7 +256,10 @@ $('issue-form').addEventListener('submit',async e=>{
     $('receipt-queue').textContent=currentTicket.queue;
     $('receipt-counter').textContent=`Issued at Counter ${counter}`;
     $('receipt-issued').textContent=`${new Date(currentTicket.createdAt).toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Karachi'})} PKT`;
+    const qrStarted=performance.now();
     $('receipt-qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.turnaheadQR.svg(currentTicket.trackingUrl));
+    const qrFinished=performance.now();
+    try{performance.clearMeasures('turnahead-ticket-save');performance.clearMeasures('turnahead-qr-encode');performance.measure('turnahead-ticket-save',{start:issueStarted,end:savedAt});performance.measure('turnahead-qr-encode',{start:qrStarted,end:qrFinished});}catch{}
     $('receipt-link').textContent=currentTicket.trackingUrl;
     show('issue-modal',false);show('ticket-modal',true);
   }catch(err){if(epoch===workspaceEpoch)notice(helpfulError(err),true);}finally{b.classList.remove('is-loading');endMutation(token);}
@@ -262,9 +278,9 @@ $('queue-form').addEventListener('submit',async e=>{
   try{const q=await createQueue(hid,$('queue-name').value);if(epoch!==workspaceEpoch)return;selectedQueue=q.id;$('queue-name').value='';show('queue-modal',false);notice(`${q.name} has been created.`);}catch(err){if(epoch===workspaceEpoch)notice(helpfulError(err),true);}finally{b.disabled=false;endMutation(token);}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){show('ticket-modal',false);show('queue-modal',false);show('issue-modal',false);}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentHospital)rollOverAll(currentHospital.id).catch(e=>notice(helpfulError(e),true));});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)maintainConfirmedQueues(true);});
 let lastSeenDay=dayKey();
-setInterval(()=>{const today=dayKey();if(today!==lastSeenDay){lastSeenDay=today;if(currentHospital)rollOverAll(currentHospital.id).catch(e=>notice(helpfulError(e),true));}},15000);
+setInterval(()=>{const today=dayKey();if(today!==lastSeenDay){lastSeenDay=today;maintainConfirmedQueues(true);}},15000);
 if(!configured){$('login-error').textContent='Firebase is not configured yet. See the repository setup guide.';view('login-view');}
 else observeAuth(()=>routeCurrentUser());
 

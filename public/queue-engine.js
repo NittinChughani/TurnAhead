@@ -29,6 +29,9 @@ export function initialQueue(name='General OPD',prefix=departmentPrefix(name),to
 }
 export function initialControl(){return {pending:[],activeId:null,activeSince:null,lanes:{}};}
 /** Skip maintenance for current queues unless their untouched prefix needs migration. */
+export function maintenanceCandidates(queues,today=dayKey()){
+  return queues.filter(q=>needsQueueMaintenance(q,today));
+}
 export function needsQueueMaintenance(queue,today=dayKey()){
   return queue.dayKey!==today || (queue.lastNumber===0&&!queue.waitingNumbers?.length&&!queue.active&&!queue.served&&queue.prefix!==departmentPrefix(queue.name));
 }
