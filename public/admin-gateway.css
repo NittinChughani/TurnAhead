@@ -1,0 +1,51 @@
+/* Login-only artwork. All existing administrator workspace styles stay intact. */
+.admin-gateway{position:relative;isolation:isolate;color:#e3edfc;min-width:0;min-height:calc(100vh - 160px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 0 24px;--gateway-bg:#102344}
+body:has(#admin-guard:not([hidden])){background:radial-gradient(ellipse at 50% 46%,#1d3c64 0%,#102344 55%,#0b192d 100%)}
+body:has(#admin-guard:not([hidden])) .admin-main{padding-top:16px;padding-bottom:24px}
+.admin-gateway-grid{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(#9fc7ff09 1px,transparent 1px),linear-gradient(90deg,#9fc7ff09 1px,transparent 1px);background-size:39px 39px;mask-image:radial-gradient(ellipse,#000 25%,transparent 81%)}
+.admin-gateway-grid:after{content:"";position:absolute;inset:-19% -9%;border:1px solid #5d8bd451;border-radius:50%;transform:rotate(-23deg);pointer-events:none}
+.admin-auth-shell.admin-gateway .admin-gateway-layout{width:100%;max-width:1170px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px) minmax(0,1fr);gap:clamp(18px,3vw,42px);align-items:center}
+.admin-gateway #admin-login-form{min-width:0;position:relative;z-index:1;border:1px solid var(--line);border-radius:24px;padding:27px 30px 25px;box-shadow:0 28px 75px #06132670;background:var(--paper);color:var(--text)}
+.admin-gateway .admin-gateway-brand{margin:0 auto 14px;width:174px;height:53px;border-radius:0;justify-content:center}
+.admin-gateway .admin-gateway-brand img{height:53px}
+.admin-gateway .admin-gateway-badge{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin:0 auto 16px;padding:7px 11px;border-radius:99px;gap:6px;background:var(--wash);color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.045em;line-height:1.2}
+.admin-gateway #admin-login-form h1{font:800 clamp(31px,3vw,39px)/1.1 var(--display);letter-spacing:-.055em;text-align:center;margin:0 0 9px}
+.admin-gateway #guard-message{font-size:13px;line-height:1.55;text-align:center;margin:0 0 19px}
+.admin-gateway #admin-login-form label{font-size:12px;margin:15px 0 7px;font-weight:700}
+.admin-gateway #admin-login-form input{min-height:47px;padding:12px 13px;border-radius:9px}
+.admin-gateway #admin-login-form input:focus{border-color:var(--blue)}
+.admin-gateway .login-password-actions{gap:5px;margin:3px 0 5px;justify-content:space-between}
+.admin-gateway .login-password-actions .btn{min-height:32px;padding:0 5px;font-size:11px;border:0;box-shadow:none;color:var(--blue);margin-top:5px}
+.admin-gateway .login-password-actions .btn:hover:not(:disabled){transform:none;text-decoration:underline;box-shadow:none}
+.admin-gateway #admin-login-error:empty{margin:0}
+.admin-gateway #admin-login-form button.full{min-height:47px;margin-top:10px;white-space:normal;line-height:1.4;padding:8px 14px}
+.admin-gateway .auth-switch{font-size:11px!important;margin:17px 0 0}
+.admin-gateway-art{min-width:0;pointer-events:none;perspective:750px}
+.admin-gateway-float{width:100%;will-change:auto}
+.admin-gateway-chart{transform:rotateY(13deg) rotateZ(-7deg);border:1px solid #6487b8;border-radius:19px;padding:19px 15px 16px;background:linear-gradient(145deg,#25466e,#122b49);box-shadow:4px 4px 0 #29496d,0 25px 45px #07142655;color:#e8f0fc}
+.admin-gateway-chart-head{display:flex;align-items:center;gap:7px;font-size:clamp(10px,1.12vw,14px);white-space:nowrap}.admin-gateway-chart-head svg{color:#75b0ff;flex:none}.admin-gateway-chart-head small{margin-left:auto;font-size:9px;color:#b1cae9}
+.admin-gateway-bars{height:125px;display:flex;align-items:flex-end;gap:clamp(5px,.75vw,10px);padding:15px 1px 8px;margin:10px 0;background:repeating-linear-gradient(to top,#96b6e518 0 1px,transparent 1px 26px);border-bottom:1px solid #6586b155}
+.admin-gateway-bars i{flex:1;height:var(--bar);min-width:0;background:linear-gradient(0deg,#245bb6,#5298f4);border-radius:5px 5px 2px 2px;transform-origin:bottom;box-shadow:inset 0 1px 0 #9ac6ff66}
+.admin-gateway-chart-foot{display:flex;justify-content:space-between;gap:5px;color:#b9cee9;font-size:9px}
+.admin-gateway-hub svg{width:100%;height:auto;max-width:300px;display:block;margin:auto;filter:drop-shadow(0 15px 15px #07142644)}
+.admin-gateway-hub-label{display:block;text-align:center;font-size:10px;color:#b4c7e0;margin-top:-3px}
+.admin-gateway-pause{margin-top:18px;color:#c2d4ed;background:transparent;border:0;font:inherit;font-size:11px;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference) and (min-width:961px){
+ .admin-gateway.is-animated .admin-gateway-float{animation:gateway-drift 6.8s ease-in-out infinite}
+ .admin-gateway.is-animated .admin-gateway-hub .admin-gateway-float{animation-delay:-3.4s}
+ .admin-gateway.is-animated .admin-gateway-bars i{animation:gateway-chart-in 1s cubic-bezier(.22,1,.36,1) both}
+ .admin-gateway.is-animated .admin-gateway-bars i:nth-child(2n){animation-delay:.12s}
+ .admin-gateway.is-animated .admin-hub-lines{animation:gateway-connect 5s ease-in-out infinite}
+ .admin-gateway.is-animated.is-paused *{animation-play-state:paused!important}
+ @keyframes gateway-drift{0%,100%{translate:0 0}50%{translate:0 -9px}}
+ @keyframes gateway-chart-in{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+ @keyframes gateway-connect{0%,100%{opacity:.65}50%{opacity:1}}
+}
+@media(max-width:960px){
+ .admin-auth-shell.admin-gateway .admin-gateway-layout{grid-template-columns:minmax(0,430px);justify-content:center;gap:0}
+ .admin-gateway-art,.admin-gateway-pause{display:none!important}
+ .admin-gateway{min-height:calc(100vh - 145px);padding:12px 0 24px}
+}
+@media(max-width:480px){.admin-gateway #admin-login-form{padding:24px 20px 21px;border-radius:19px}.admin-gateway .admin-gateway-brand{margin-bottom:11px;width:155px;height:48px}.admin-gateway .admin-gateway-brand img{height:48px}.admin-gateway #guard-message{font-size:12px}.admin-gateway #admin-login-form h1{font-size:32px}.admin-gateway{min-height:calc(100svh - 132px)}}
+@media(prefers-reduced-motion:reduce){.admin-gateway *{animation:none!important}.admin-gateway-pause{display:none!important}}
+@media print{.admin-gateway-grid,.admin-gateway-art,.admin-gateway-pause{display:none!important}}
