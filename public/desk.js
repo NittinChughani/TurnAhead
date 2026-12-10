@@ -33,6 +33,7 @@ let doctors=[],stopDoctors=null,stopHospital=null,selectedDoctor=null,selectedCo
 let stopQueues=null,stopTickets=null,stopMember=null,authEpoch=0,toastTimer,noticeTimer;
 let pendingSignIn=false,pendingSignOut=false;
 const gate=operationGate();
+window.siteUpdateBlocked=()=>gate.busy;
 let queueConfirmed=false,workspaceEpoch=0;
 const connection=()=>({online:navigator.onLine,confirmed:queueConfirmed,pending:gate.busy});
 function mutationAllowed(){return Boolean(currentHospital&&canMutateQueue(connection()));}

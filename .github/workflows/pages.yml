@@ -24,6 +24,7 @@ jobs:
           node-version: '22'
       - run: npm install --prefix ui-build --no-package-lock --no-audit --no-fund
       - run: node ui-build/build.mjs
+      - run: node scripts/build-release.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
