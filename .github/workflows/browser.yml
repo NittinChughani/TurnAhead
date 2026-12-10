@@ -43,5 +43,7 @@ jobs:
         timeout-minutes: 4
         run: npx playwright test
       - name: Cross-platform tests
+        env:
+          HOME: /root
         timeout-minutes: 3
         run: npx playwright test --config=playwright.platform.config.cjs
