@@ -1,24 +1,24 @@
-/* Login-only artwork. All existing administrator workspace styles stay intact. */
+/* Shared login-only artwork. Both signed-in workspaces remain unchanged. */
 .admin-gateway{position:relative;isolation:isolate;color:#e3edfc;min-width:0;min-height:calc(100vh - 160px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 0 24px;--gateway-bg:#102344}
-body:has(#admin-guard:not([hidden])){background:radial-gradient(ellipse at 50% 46%,#1d3c64 0%,#102344 55%,#0b192d 100%)}
-body:has(#admin-guard:not([hidden])) .admin-main{padding-top:16px;padding-bottom:24px}
+body:has(:is(#admin-guard,#login-view).admin-gateway:not([hidden])){background:radial-gradient(ellipse at 50% 46%,#1d3c64 0%,#102344 55%,#0b192d 100%)}
+body:has(:is(#admin-guard,#login-view).admin-gateway:not([hidden])) .desk-main{padding-top:16px;padding-bottom:24px}
 .admin-gateway-grid{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(#9fc7ff09 1px,transparent 1px),linear-gradient(90deg,#9fc7ff09 1px,transparent 1px);background-size:39px 39px;mask-image:radial-gradient(ellipse,#000 25%,transparent 81%)}
 .admin-gateway-grid:after{content:"";position:absolute;inset:-19% -9%;border:1px solid #5d8bd451;border-radius:50%;transform:rotate(-23deg);pointer-events:none}
 .admin-auth-shell.admin-gateway .admin-gateway-layout{width:100%;max-width:1170px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px) minmax(0,1fr);gap:clamp(18px,3vw,42px);align-items:center}
-.admin-gateway #admin-login-form{min-width:0;position:relative;z-index:1;border:1px solid var(--line);border-radius:24px;padding:27px 30px 25px;box-shadow:0 28px 75px #06132670;background:var(--paper);color:var(--text)}
+.admin-gateway :is(#admin-login-form,#login-form){min-width:0;position:relative;z-index:1;border:1px solid var(--line);border-radius:24px;padding:27px 30px 25px;box-shadow:0 28px 75px #06132670;background:var(--paper);color:var(--text)}
 .admin-gateway .admin-gateway-brand{margin:0 auto 14px;width:174px;height:53px;border-radius:0;justify-content:center}
 .admin-gateway .admin-gateway-brand img{height:53px}
 .admin-gateway .admin-gateway-badge{display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;margin:0 auto 16px;padding:7px 11px;border-radius:99px;gap:6px;background:var(--wash);color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.045em;line-height:1.2}
-.admin-gateway #admin-login-form h1{font:800 clamp(31px,3vw,39px)/1.1 var(--display);letter-spacing:-.055em;text-align:center;margin:0 0 9px}
-.admin-gateway #guard-message{font-size:13px;line-height:1.55;text-align:center;margin:0 0 19px}
-.admin-gateway #admin-login-form label{font-size:12px;margin:15px 0 7px;font-weight:700}
-.admin-gateway #admin-login-form input{min-height:47px;padding:12px 13px;border-radius:9px}
-.admin-gateway #admin-login-form input:focus{border-color:var(--blue)}
+.admin-gateway :is(#admin-login-form,#login-form) h1{font:800 clamp(31px,3vw,39px)/1.1 var(--display);letter-spacing:-.055em;text-align:center;margin:0 0 9px}
+.admin-gateway :is(#guard-message,.staff-gateway-message){font-size:13px;line-height:1.55;text-align:center;margin:0 0 19px}
+.admin-gateway :is(#admin-login-form,#login-form) label{font-size:12px;margin:15px 0 7px;font-weight:700}
+.admin-gateway :is(#admin-login-form,#login-form) input{min-height:47px;padding:12px 13px;border-radius:9px}
+.admin-gateway :is(#admin-login-form,#login-form) input:focus{border-color:var(--blue)}
 .admin-gateway .login-password-actions{gap:5px;margin:3px 0 5px;justify-content:space-between}
 .admin-gateway .login-password-actions .btn{min-height:32px;padding:0 5px;font-size:11px;border:0;box-shadow:none;color:var(--blue);margin-top:5px}
 .admin-gateway .login-password-actions .btn:hover:not(:disabled){transform:none;text-decoration:underline;box-shadow:none}
-.admin-gateway #admin-login-error:empty{margin:0}
-.admin-gateway #admin-login-form button.full{min-height:47px;margin-top:10px;white-space:normal;line-height:1.4;padding:8px 14px}
+.admin-gateway :is(#admin-login-error,#login-error):empty{margin:0}
+.admin-gateway :is(#admin-login-form,#login-form) button.full{min-height:47px;margin-top:10px;white-space:normal;line-height:1.4;padding:8px 14px}
 .admin-gateway .auth-switch{font-size:11px!important;margin:17px 0 0}
 .admin-gateway-art{min-width:0;pointer-events:none;perspective:750px}
 .admin-gateway-float{width:100%;will-change:auto}
@@ -29,10 +29,10 @@ body:has(#admin-guard:not([hidden])) .admin-main{padding-top:16px;padding-bottom
 .admin-gateway-chart-foot{display:flex;justify-content:space-between;gap:5px;color:#b9cee9;font-size:9px}
 .admin-gateway-hub svg{width:100%;height:auto;max-width:300px;display:block;margin:auto;filter:drop-shadow(0 15px 15px #07142644)}
 .admin-gateway-hub-label{display:block;text-align:center;font-size:10px;color:#b4c7e0;margin-top:-3px}
-.admin-gateway-pause{margin-top:18px;color:#c2d4ed;background:transparent;border:0;font:inherit;font-size:11px;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+.admin-gateway-pause{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:40px;height:40px;color:#a9bedb;background:transparent;border:1px solid #6586b144;border-radius:10px;padding:0;z-index:2}.admin-gateway-pause:hover{background:#28466c;color:#e8f1ff}.admin-gateway-pause .gateway-play-icon,.admin-gateway-pause[aria-pressed=true] .gateway-pause-icon{display:none}.admin-gateway-pause[aria-pressed=true] .gateway-play-icon{display:block}
 @media(prefers-reduced-motion:no-preference) and (min-width:961px){
  .admin-gateway.is-animated .admin-gateway-float{animation:gateway-drift 6.8s ease-in-out infinite}
- .admin-gateway.is-animated .admin-gateway-hub .admin-gateway-float{animation-delay:-3.4s}
+ .admin-gateway.is-animated :is(.admin-gateway-hub,.staff-gateway-board-art) .admin-gateway-float{animation-delay:-3.4s}
  .admin-gateway.is-animated .admin-gateway-bars i{animation:gateway-chart-in 1s cubic-bezier(.22,1,.36,1) both}
  .admin-gateway.is-animated .admin-gateway-bars i:nth-child(2n){animation-delay:.12s}
  .admin-gateway.is-animated .admin-hub-lines{animation:gateway-connect 5s ease-in-out infinite}
@@ -46,6 +46,15 @@ body:has(#admin-guard:not([hidden])) .admin-main{padding-top:16px;padding-bottom
  .admin-gateway-art,.admin-gateway-pause{display:none!important}
  .admin-gateway{min-height:calc(100vh - 145px);padding:12px 0 24px}
 }
-@media(max-width:480px){.admin-gateway #admin-login-form{padding:24px 20px 21px;border-radius:19px}.admin-gateway .admin-gateway-brand{margin-bottom:11px;width:155px;height:48px}.admin-gateway .admin-gateway-brand img{height:48px}.admin-gateway #guard-message{font-size:12px}.admin-gateway #admin-login-form h1{font-size:32px}.admin-gateway{min-height:calc(100svh - 132px)}}
+@media(max-width:480px){.admin-gateway :is(#admin-login-form,#login-form){padding:24px 20px 21px;border-radius:19px}.admin-gateway .admin-gateway-brand{margin-bottom:11px;width:155px;height:48px}.admin-gateway .admin-gateway-brand img{height:48px}.admin-gateway :is(#guard-message,.staff-gateway-message){font-size:12px}.admin-gateway :is(#admin-login-form,#login-form) h1{font-size:32px}.admin-gateway{min-height:calc(100svh - 132px)}}
 @media(prefers-reduced-motion:reduce){.admin-gateway *{animation:none!important}.admin-gateway-pause{display:none!important}}
 @media print{.admin-gateway-grid,.admin-gateway-art,.admin-gateway-pause{display:none!important}}
+
+/* Staff gateway: the same restrained composition, with reception-specific sample art. */
+.staff-gateway-ticket{width:min(100%,192px);margin:auto;padding:20px 14px 24px;text-align:center;color:#102344;background:linear-gradient(125deg,#fff,#e7eefb);transform:rotateY(15deg) rotateZ(-12deg);box-shadow:0 22px 38px #07142666;clip-path:polygon(0 0,100% 0,100% 96%,95% 100%,90% 96%,85% 100%,80% 96%,75% 100%,70% 96%,65% 100%,60% 96%,55% 100%,50% 96%,45% 100%,40% 96%,35% 100%,30% 96%,25% 100%,20% 96%,15% 100%,10% 96%,5% 100%,0 96%)}
+.staff-ticket-brand{font:800 18px var(--display);letter-spacing:-.05em}.staff-ticket-brand span{color:#2268eb}.staff-ticket-rule{border-top:1px dashed #a4b7d0;margin:12px 0}.staff-gateway-ticket small{font-size:9px;letter-spacing:.08em;font-weight:800;color:#506782}.staff-gateway-ticket strong{display:block;font:800 clamp(24px,2.6vw,35px)/1.4 var(--display);letter-spacing:-.06em;margin:5px 0 9px;white-space:nowrap}.staff-gateway-ticket img{width:100px;height:100px;margin:auto;object-fit:contain}.staff-ticket-caption{display:block;font-size:9px;font-weight:800;letter-spacing:.08em;margin-top:9px;color:#506782}
+.staff-gateway-board{border:1px solid #6487b8;background:linear-gradient(145deg,#25466e,#122b49);transform:rotateY(-13deg) rotateZ(5deg);border-radius:19px;padding:21px 15px 15px;box-shadow:5px 5px 0 #29496d,0 25px 45px #07142655;color:#e8f0fc}
+.staff-board-head{display:flex;align-items:center;gap:7px;color:#a9c7ec;font-size:clamp(10px,1.1vw,13px);white-space:nowrap}.staff-board-head svg{color:#89b6f2;flex:none}.staff-board-head i{width:7px;height:7px;border-radius:50%;background:#54dcba;margin-left:auto;flex:none}.staff-board-number{font:800 clamp(23px,3vw,36px)/1.15 var(--display);letter-spacing:-.06em;background:#33547b;border-radius:9px;padding:14px 5px;text-align:center;margin:16px 0 10px;white-space:nowrap}
+.staff-board-progress{height:5px;border-radius:8px;overflow:hidden;background:#344f70}.staff-board-progress i{display:block;width:65%;height:100%;background:#5b9bff;border-radius:8px;transform-origin:left}.staff-board-foot{display:flex;justify-content:space-between;font-size:10px;margin-top:11px;color:#bdd1ec}
+.staff-gateway .staff-gateway-switch{margin-top:8px}
+@media(prefers-reduced-motion:no-preference) and (min-width:961px){.staff-gateway.is-animated .staff-board-progress i{animation:gateway-queue-flow 6.8s ease-in-out infinite}@keyframes gateway-queue-flow{0%,100%{transform:scaleX(.65)}50%{transform:scaleX(1)}}}
