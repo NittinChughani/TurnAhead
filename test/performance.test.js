@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayKey,initialQueue,needsQueueMaintenance} from '../public/queue-engine.js';
+import {dayKey,initialQueue,needsQueueMaintenance,maintenanceCandidates} from '../public/queue-engine.js';
 import {singleFlight} from '../public/reliability.js';
 test('Pakistan day keys are stable around midnight and do not depend on locale output order',()=>{
  assert.equal(dayKey(new Date('2026-12-10T18:59:59Z')),'2026-12-10');
@@ -20,3 +20,5 @@ test('concurrent maintenance shares work, while other keys and retries remain in
  assert.equal(await run('a',work),2);assert.equal(await run('b',work),3);
  await assert.rejects(run('a',async()=>{throw Error('offline')}));assert.equal(await run('a',work),4);
 });
+
+test('confirmed live queue list needs no maintenance for current queues; stale IDs remain eligible',()=>{const day='2026-12-10',q={id:'a',...initialQueue('General OPD','GEN',day,1)},stale={...q,id:'b',dayKey:'2026-12-09'};assert.deepEqual(maintenanceCandidates([q],day),[]);assert.deepEqual(maintenanceCandidates([q,stale],day).map(q=>q.id),['b']);});
