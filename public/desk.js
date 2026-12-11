@@ -1,3 +1,4 @@
+import {createLoginVerification} from './login-verification.js?v=1';
 import {bindSignInLoader} from './signin-loader.js?v=4.0.3';
 import {configured, auth, helpfulError} from './firebase.js';
 import {observeAuth, login, logout, requestVerification, refreshVerification,
@@ -68,6 +69,7 @@ window.addEventListener('online',()=>{if(currentHospital){connectQueueStream(cur
 
 const loginButton=$('login-form').querySelector('[type=submit]');
 const loadingLogin=bindSignInLoader(loginButton);
+const loginVerification=createLoginVerification('ta_staff');
 const show=(id,visible)=>$(id).hidden=!visible;
 function view(name){if(name!=='login-view')loadingLogin(false);views.forEach(v=>show(v,v===name));show('logout',Boolean(auth?.currentUser));show('workspace-switch',name==='dashboard'&&memberships.filter(m=>isStaffRole(m.role)).length>1);show('public-board-link',name==='dashboard');accountMenu.show(name==='dashboard'&&Boolean(currentMember));show('admin-link',name==='dashboard'&&canManageStaff(currentMember?.role));window.scrollTo(0,0);}
 function toast(message,error=false){const el=$('toast');el.textContent=message;el.classList.toggle('error',error);show('toast',true);clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('toast',false),4600);}
@@ -180,7 +182,7 @@ async function routeCurrentUser(){
   const seq=++authEpoch;
   stopSubscriptions();clearPrivateDesk();currentHospital=null;currentMember=null;
   const user=auth?.currentUser;
-  if(!user){loadingLogin(false);memberships=[];view('login-view');if(pendingSignOut){toast('You have been signed out successfully.');pendingSignOut=false;}return;}
+  if(!user){loadingLogin(false);memberships=[];view('login-view');loginVerification.mount();if(pendingSignOut){toast('You have been signed out successfully.');pendingSignOut=false;}return;}
   show('logout',true);
   try{
     if(!user.emailVerified){$('verify-detail').textContent=`We sent a verification link to ${user.email}. Open the email, confirm your address, then return here.`;view('verify-view');return;}
@@ -203,8 +205,8 @@ async function routeCurrentUser(){
 $('login-form').addEventListener('submit',async e=>{
   e.preventDefault();if(loginButton.disabled)return;
   loadingLogin(true);$('login-error').textContent='';pendingSignIn=true;
-  try{await login($('email').value,$('password').value);$('password').value='';}
-  catch(err){pendingSignIn=false;loadingLogin(false);
+  try{await loginVerification.verify();await login($('email').value,$('password').value);$('password').value='';loginVerification.reset();}
+  catch(err){loginVerification.reset();pendingSignIn=false;loadingLogin(false);
     const invalid=String(err?.code||'').includes('auth/invalid-credential');
     $('login-error').textContent=invalid?'You are not registered for staff access or these credentials are incorrect. Ask your hospital administrator to confirm your account.':helpfulError(err);
   }
