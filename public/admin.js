@@ -1,3 +1,4 @@
+import {createLoginVerification} from './login-verification.js?v=1';
 import {bindFeedbackArchive} from './feedback-archive.js?v=4.0.3';
 import {archiveMonth,monthDates} from './archive-month.js';
 import {bindSignInLoader} from './signin-loader.js?v=4.0.3';
@@ -22,6 +23,7 @@ let fullHistoryGeneration=0,historyLoaded=false,historyLoading=false,historyMont
 let currentHistoryTicket=null,editingMember=null,editingDoctor=null,doctors=[],historyDays=[],archiveCursors=new Map(),historyRecords=new Map();
 const loginButton=$('admin-login-form').querySelector('[type=submit]');
 const loadingLogin=bindSignInLoader(loginButton);
+const loginVerification=createLoginVerification('ta_admin');
 const show=(id,value)=>$(id).hidden=!value;
 function toast(message,error=false){const el=$('admin-toast');el.textContent=message;el.classList.toggle('error',error);show('admin-toast',true);clearTimeout(toastTimer);toastTimer=setTimeout(()=>show('admin-toast',false),4800);}
 const accountMenu=bindAccountMenu('admin');
@@ -273,7 +275,7 @@ async function initialize(){
   if(!configured){$('guard-message').textContent='Firebase is not configured yet.';loadingLogin(false);return;}
   const user=auth.currentUser;
   show('admin-login-form',true);show('admin-verify',Boolean(user&&!user.emailVerified));show('admin-switch-account',Boolean(user));show('admin-check-access',Boolean(user?.emailVerified));
-  if(!user){$('guard-message').textContent='Sign in with your designated hospital administrator account.';loadingLogin(false);if(pendingLogout){toast('You have been signed out successfully.');pendingLogout=false;}return;}
+  if(!user){loginVerification.mount();$('guard-message').textContent='Sign in with your designated hospital administrator account.';loadingLogin(false);if(pendingLogout){toast('You have been signed out successfully.');pendingLogout=false;}return;}
   if(!user.emailVerified){$('guard-message').textContent='Please verify your administrator email before proceeding.';loadingLogin(false);return;}
   try{
     loadingLogin(true,'Checking access');
@@ -303,8 +305,8 @@ async function initialize(){
 $('admin-login-form').addEventListener('submit',async e=>{
   e.preventDefault();if(loginButton.disabled)return;
   loadingLogin(true);$('admin-login-error').textContent='';pendingLogin=true;
-  try{await login($('admin-email').value,$('admin-password').value);$('admin-password').value='';}
-  catch(err){pendingLogin=false;loadingLogin(false);$('admin-login-error').textContent=helpfulError(err);}
+  try{await loginVerification.verify();await login($('admin-email').value,$('admin-password').value);$('admin-password').value='';loginVerification.reset();}
+  catch(err){loginVerification.reset();pendingLogin=false;loadingLogin(false);$('admin-login-error').textContent=helpfulError(err);}
 });
 $('admin-show-password').addEventListener('click',()=>{const field=$('admin-password'),button=$('admin-show-password'),visible=field.type==='password';field.type=visible?'text':'password';button.setAttribute('aria-pressed',String(visible));button.textContent=visible?'Hide password':'Show password';});
 $('admin-forgot-password').addEventListener('click',async()=>{const field=$('admin-email'),button=$('admin-forgot-password');if(!field.reportValidity()||!auth)return;button.disabled=true;try{const {sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js');await sendPasswordResetEmail(auth,field.value.trim());$('admin-login-error').textContent='If the account exists, a password reset email has been sent.';}catch(e){$('admin-login-error').textContent=e?.code==='auth/user-not-found'?'If the account exists, a password reset email has been sent.':helpfulError(e);}finally{button.disabled=false;}});
