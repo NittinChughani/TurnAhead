@@ -6,6 +6,12 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('all active pages load motion exactly once',()=>{
  for(const f of readdirSync(new URL('../public/',import.meta.url)).filter(f=>f.endsWith('.html'))){
   const h=read('public/'+f);
+  // Error pages intentionally carry independent motion styles to survive broken asset paths.
+  if(['404.html','error.html'].includes(f)){
+   assert.match(h,/@media\(prefers-reduced-motion:reduce\)/);
+   assert.doesNotMatch(h,/\.\/motion\.(css|js)/);
+   continue;
+  }
   assert.equal((h.match(/href="\.\/motion\.css\?v=1"/g)||[]).length,1,f);
   assert.equal((h.match(/src="\.\/motion\.js\?v=1"/g)||[]).length,1,f);
  }
