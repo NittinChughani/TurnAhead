@@ -9,7 +9,9 @@
     "ENABLED": "false",
     "SITE_ROOT": "https://example.invalid/TurnAhead/",
     "FIREBASE_PROJECT": "replace-with-staging-project",
-    "VAPID_SUBJECT": "https://example.invalid/TurnAhead/"
+    "VAPID_SUBJECT": "https://nittinchughani.github.io/TurnAhead/",
+    "PILOT_TEST_ENABLED": "true",
+    "PILOT_ORIGIN": "https://turnahead-notifications-staging.turnahead.workers.dev"
   },
   "d1_databases": [
     {
@@ -39,6 +41,6 @@
   "observability": {
     "enabled": false
   },
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false
 }
