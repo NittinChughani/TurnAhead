@@ -1,7 +1,19 @@
 import {preparePush,deliverPush} from './sender.js';
 import {devicePilot} from './pilot.js';
 import {validId,validQueueId,dayKey,safeEndpoint,validSubscription,milestone,notificationText} from './policy.js';
-const CAP=6,TTL=30*60*60*1000;
+// Twelve devices bounds worst-case external fetches to 1 auth + 12 tickets + 12 queues + 12 pushes = 37.
+export const CAP=12,DAILY_READ_BUDGET=5000;
+const TTL=30*60*60*1000;
+function budgetDay(now=new Date()){
+ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+}
+async function reserveReads(env,count){
+ if(!count)return;
+ const r=await env.DB.prepare(`INSERT INTO notification_read_budget(day,reserved) VALUES (?,?)
+ ON CONFLICT(day) DO UPDATE SET reserved=reserved+excluded.reserved WHERE reserved+excluded.reserved<=?`)
+ .bind(budgetDay(),count,DAILY_READ_BUDGET).run();
+ if(!r.meta.changes)fail(429,'Daily notification capacity reached. Live tracking still works.');
+}
 class Fault extends Error{constructor(status,message){super(message);this.status=status;}}
 function fail(status,message){throw new Fault(status,message);}
 function json(env,request,data,status=200){
@@ -54,15 +66,16 @@ function queueTestAllowed(env,h,t){
 async function subscribe(env,b){
  if(!validId(b.hospital)||!validId(b.ticket)||!validSubscription(b.subscription))fail(400,'Invalid ticket or subscription.');
  if(!queueTestAllowed(env,b.hospital,b.ticket))fail(403,'Ticket not included in the test.');
+ await reserveReads(env,1);
  const t=await readTicket(env,b.hospital,b.ticket);
- if(!t||t.dayKey!==dayKey()||t.status!=='waiting')fail(409,'Only an active waiting ticket may enable background alerts.');
+ if(!t||t.dayKey!==dayKey()||t.status!=='waiting'||!validQueueId(t.queueId))fail(409,'Only an active waiting ticket may enable background alerts.');
  const s=b.subscription,id=await hash(b.hospital,b.ticket,s.endpoint),now=Date.now();
  // Atomic insert with a hard, explicit pilot cap per hospital. Renewal preserves deduplication state.
- const result=await env.DB.prepare(`INSERT INTO subscriptions(id,hospital,ticket,endpoint,p256dh,auth,expires,recall_phase)
- SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM subscriptions WHERE hospital=? AND expires>?)<? OR EXISTS(SELECT 1 FROM subscriptions WHERE id=? AND expires>?)
- ON CONFLICT(id) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,expires=excluded.expires`)
- .bind(id,b.hospital,b.ticket,s.endpoint,s.keys.p256dh,s.keys.auth,now+TTL,Number(t.recallCount||0),b.hospital,now,CAP,id,now).run();
- if(!result.meta.changes)fail(429,'The notification pilot is full. Live tracking still works.');
+ const result=await env.DB.prepare(`INSERT INTO subscriptions(id,hospital,ticket,endpoint,p256dh,auth,expires,recall_phase,queue_id)
+ SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM subscriptions WHERE hospital=? AND expires>?)<? OR EXISTS(SELECT 1 FROM subscriptions WHERE id=? AND expires>?)
+ ON CONFLICT(id) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,expires=excluded.expires,queue_id=excluded.queue_id`)
+ .bind(id,b.hospital,b.ticket,s.endpoint,s.keys.p256dh,s.keys.auth,now+TTL,Number(t.recallCount||0),t.queueId,b.hospital,now,CAP,id,now).run();
+ if(!result.meta.changes)fail(429,'The notification capacity for this hospital is full. Live tracking still works.');
  return {ok:true};
 }
 async function unsubscribe(env,b){
@@ -92,23 +105,40 @@ async function send(env,row,event){
  // Do not automatically resend uncertain deliveries or stale turn alerts.
  return status;
 }
-async function reconcile(env,hospital){
- const rows=(await env.DB.prepare('SELECT * FROM subscriptions WHERE hospital=? AND expires>? LIMIT ?').bind(hospital,Date.now(),CAP).all()).results;
- const queueCache=new Map(),diagnostics={checked:0,milestones:0,providerStatus:null,failures:0};
- for(const row of rows){
-  if(!queueTestAllowed(env,hospital,row.ticket))continue;
-  diagnostics.checked++;
+async function reconcile(env,hospital,queueId,ticketHint){
+ const testMode=env.QUEUE_TEST_ONLY==='true',now=Date.now();
+ const query=testMode
+  ?env.DB.prepare('SELECT * FROM subscriptions WHERE hospital=? AND expires>? LIMIT ?').bind(hospital,now,CAP)
+  :env.DB.prepare('SELECT * FROM subscriptions WHERE hospital=? AND expires>? AND (queue_id=? OR queue_id IS NULL OR ticket=?) LIMIT ?').bind(hospital,now,queueId,ticketHint||'',CAP);
+ const rows=(await query.all()).results.filter(row=>queueTestAllowed(env,hospital,row.ticket));
+ const groups=new Map(),queueCache=new Map(),diagnostics={checked:0,milestones:0,providerStatus:null,failures:0};
+ for(const row of rows){if(!groups.has(row.ticket))groups.set(row.ticket,[]);groups.get(row.ticket).push(row);}
+ // Reserve a conservative ceiling before reading: each unique ticket and at most one queue per ticket.
+ // Unused reservations are deliberately not refunded, so bursts cannot exceed the application budget.
+ await reserveReads(env,2*groups.size);
+ for(const [ticket,devices] of groups){
+  let t,q=null;
   try{
-   const t=await readTicket(env,hospital,row.ticket);
-   let q=null;
-   if(t?.status==='waiting'&&validQueueId(t.queueId)){
+   t=await readTicket(env,hospital,ticket);
+   if(t&&validQueueId(t.queueId)&&devices.some(row=>row.queue_id!==t.queueId)){
+    // Transfers update the indexed assignment from authoritative Firestore, never the client hint.
+    await env.DB.prepare('UPDATE subscriptions SET queue_id=? WHERE hospital=? AND ticket=? AND (queue_id IS NULL OR queue_id<>?)').bind(t.queueId,hospital,ticket,t.queueId).run();
+   }
+   // Skip reading the queue if every device already received near-turn, or is due a recall instead.
+   const phase=Number(t?.recallCount||0);
+   if(t?.status==='waiting'&&t.dayKey===dayKey()&&validQueueId(t.queueId)&&Number.isSafeInteger(phase)&&phase>=0&&devices.some(row=>row.near_phase<phase&&!(phase>0&&row.recall_phase<phase))){
     if(!queueCache.has(t.queueId))queueCache.set(t.queueId,readDoc(env,'hospitals/'+hospital+'/queues/'+t.queueId,queueFields));
     q=await queueCache.get(t.queueId);
    }
-   const event=milestone(t,q,row);
-   if(event?.remove){await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(row.id).run();continue;}
-   if(event){diagnostics.milestones++;const status=await send(env,row,event);if(status!==null)diagnostics.providerStatus=status;}
-  }catch{diagnostics.failures++;/* Never expose ticket identifiers or raw errors. */}
+  }catch{diagnostics.checked+=devices.length;diagnostics.failures+=devices.length;continue;}
+  for(const row of devices){
+   diagnostics.checked++;
+   try{
+    const event=milestone(t,q,row);
+    if(event?.remove){await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(row.id).run();continue;}
+    if(event){diagnostics.milestones++;const status=await send(env,row,event);if(status!==null)diagnostics.providerStatus=status;}
+   }catch{diagnostics.failures++;}
+  }
  }
  return diagnostics;
 }
@@ -128,20 +158,24 @@ export default {
     return json(env,request,path==='/subscribe'?await subscribe(env,b):await unsubscribe(env,b));
    }
    if(path==='/signal'){
-    if(!validId(b.hospital)||!validQueueId(b.queue))fail(400,'Invalid queue.');
+    if(!validId(b.hospital)||!validQueueId(b.queue)||(b.ticketHint!==undefined&&!validId(b.ticketHint)))fail(400,'Invalid queue.');
     if(!queueTestAllowed(env,b.hospital))fail(403,'Hospital not included in the test.');
     const token=request.headers.get('Authorization')?.match(/^Bearer (\S{20,4096})$/)?.[1];if(!token)fail(401,'Sign in required.');
     await limit(env.SIGNAL_LIMIT,ip);
     // This is a member-only document. Firestore validates the Firebase token,
     // email verification and active membership using the existing rules.
+    await reserveReads(env,1);
     const control=await readDoc(env,'hospitals/'+b.hospital+'/controls/'+b.queue,['activeId'],token);
     if(!control)fail(403,'Access denied.');
-    if(env.QUEUE_TEST_ONLY==='true'){const diagnostics=await reconcile(env,b.hospital);return json(env,request,{ok:true,diagnostics},202);}
-    ctx.waitUntil(reconcile(env,b.hospital));
+    if(env.QUEUE_TEST_ONLY==='true'){const diagnostics=await reconcile(env,b.hospital,b.queue,b.ticketHint);return json(env,request,{ok:true,diagnostics},202);}
+    ctx.waitUntil(reconcile(env,b.hospital,b.queue,b.ticketHint).catch(()=>{}));
     return json(env,request,{ok:true},202);
    }
    fail(404,'Not found.');
   }catch(e){return json(env,request,{ok:false,message:e instanceof Fault?e.message:'Notification service unavailable.'},e instanceof Fault?e.status:503);}
  },
- async scheduled(event,env,ctx){if(env.DB)ctx.waitUntil(env.DB.prepare('DELETE FROM subscriptions WHERE expires<=?').bind(Date.now()).run());}
+ async scheduled(event,env,ctx){if(env.DB)ctx.waitUntil((async()=>{
+  await env.DB.prepare('DELETE FROM subscriptions WHERE expires<=?').bind(Date.now()).run();
+  await env.DB.prepare('DELETE FROM notification_read_budget WHERE day<?').bind(budgetDay(new Date(Date.now()-2*86400000))).run();
+ })());}
 };
