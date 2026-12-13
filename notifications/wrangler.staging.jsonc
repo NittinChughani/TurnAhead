@@ -1,0 +1,44 @@
+{
+  "name": "turnahead-notifications-staging",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "vars": {
+    "ENABLED": "false",
+    "SITE_ROOT": "https://example.invalid/TurnAhead/",
+    "FIREBASE_PROJECT": "replace-with-staging-project",
+    "VAPID_SUBJECT": "https://example.invalid/TurnAhead/"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "turnahead-notifications-staging",
+      "database_id": "df8bf796-5d44-40ea-a4bd-55646bf162df"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "REGISTER_LIMIT",
+      "namespace_id": "10401",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
+      "name": "SIGNAL_LIMIT",
+      "namespace_id": "10402",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "workers_dev": false,
+  "preview_urls": false
+}
