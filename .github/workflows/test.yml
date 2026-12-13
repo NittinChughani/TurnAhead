@@ -12,3 +12,5 @@ jobs:
           node-version: '22'
       - run: npm run check
       - run: npm test
+      - run: npm install --prefix notifications --ignore-scripts --no-package-lock --no-audit --no-fund
+      - run: npm test --prefix notifications
