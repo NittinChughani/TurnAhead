@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createECDH,randomBytes} from 'node:crypto';
@@ -19,4 +20,11 @@ test('standard Web Push request generation using native Web Crypto',async()=>{
 test('disabled worker rejects subscription without accessing storage',async()=>{
  const r=await worker.fetch(new Request('https://worker.example.test/subscribe',{method:'POST',headers:{Origin:'https://example.test','Content-Type':'application/json'},body:'{}'}),{SITE_ROOT:'https://example.test/TurnAhead/',ENABLED:'false'},{});
  assert.equal(r.status,503);assert.equal((await r.json()).ok,false);
+});
+
+test('Worker configs enable redirect error support before the default compatibility date',()=>{
+ for(const file of ['wrangler.staging.jsonc','wrangler.example.jsonc']){
+  const config=readFileSync(new URL('../'+file,import.meta.url),'utf8');
+  assert.match(config,/"fetch_redirect_error"/);
+ }
 });
