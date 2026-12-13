@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,createECDH} from 'node:crypto';
 import {dayKey} from '../policy.js';
-import worker from '../worker.js';
+import worker,{CAP,DAILY_READ_BUDGET} from '../worker.js';
 
 const H='H'.repeat(20),T='T'.repeat(20),D='D'.repeat(20),Q='general-opd',origin='https://test.example';
 const token='synthetic-token-for-a-staff-member';
@@ -30,16 +30,20 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
  let ticket={status:'waiting',dayKey:today,queueId:Q,doctorId:D,number:4,recallCount:0};
  let queue={dayKey:today,paused:false,lanes:{[D]:{waitingNumbers:[1,2,3,4],active:null,paused:false}}};
  let sends=0,reads=0,providerStatus=201;
+ const extraTickets=new Map(),extraQueues=new Map();
  const original=globalThis.fetch;
  globalThis.fetch=async(input,init)=>{
   const url=new URL(input);if(url.hostname==='fcm.googleapis.com'){
-   assert.equal(url.href,endpoint);assert.equal(init.method,'POST');assert.equal(init.redirect,'error');assert.equal(init.headers.get('content-encoding'),'aes128gcm');assert.ok(init.body.byteLength>0);sends++;return new Response(null,{status:providerStatus});
+   assert.ok(url.href.startsWith('https://fcm.googleapis.com/fcm/send/synthetic'));assert.equal(init.method,'POST');assert.equal(init.redirect,'error');assert.equal(init.headers.get('content-encoding'),'aes128gcm');assert.ok(init.body.byteLength>0);sends++;return new Response(null,{status:providerStatus});
   }
   assert.equal(url.hostname,'firestore.googleapis.com');assert.match(url.pathname,/projects\/synthetic-test\/databases/);
   assert.ok(url.searchParams.has('mask.fieldPaths'));reads++;
-  if(url.pathname.endsWith('/controls/'+Q))return init.headers.Authorization==='Bearer '+token?firestore({activeId:null}):new Response(null,{status:403});
+  if(url.pathname.includes('/controls/'))return init.headers.Authorization==='Bearer '+token?firestore({activeId:null}):new Response(null,{status:403});
   if(url.pathname.endsWith('/tickets/'+T))return firestore(ticket);
   if(url.pathname.endsWith('/queues/'+Q))return firestore(queue);
+  const id=url.pathname.split('/').at(-1);
+  if(url.pathname.includes('/tickets/')&&extraTickets.has(id))return firestore(extraTickets.get(id));
+  if(url.pathname.includes('/queues/')&&extraQueues.has(id))return firestore(extraQueues.get(id));
   throw Error('Unexpected Firestore path');
  };
  const request=async(path,data,auth,customEnv=env)=>{
@@ -77,5 +81,39 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
   ticket.status='waiting';ticket.recallCount=2;await subscribe();providerStatus=410;ticket.status='called';await signal();
   assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,0);
   assert.equal(results().find(x=>x.kind==='called'&&x.phase===2).last_status,410);
+  // Production-mode behavior is exercised entirely in synthetic fixtures, not the live environment.
+  const live={...env,QUEUE_TEST_ONLY:'false'},other='Q'.repeat(20),otherTicket='U'.repeat(20);
+  providerStatus=201;ticket={status:'waiting',dayKey:today,queueId:Q,doctorId:D,number:4,recallCount:0};
+  queue={dayKey:today,paused:false,lanes:{[D]:{waitingNumbers:[4],active:null,paused:false}}};
+  const otherState={...ticket,queueId:other};extraTickets.set(otherTicket,otherState);extraQueues.set(other,queue);
+  const register=(id,i)=>request('/subscribe',{hospital:H,ticket:id,subscription:{...subscription,endpoint:endpoint+'-'+i}},null,live);
+  const liveSignal=(queueId,fields={})=>request('/signal',{hospital:H,queue:queueId,...fields},token,live);
+  assert.equal(CAP,12);
+  const registrations=await Promise.all(Array.from({length:CAP},(_,i)=>register(i<8?T:otherTicket,i)));
+  assert.ok(registrations.every(r=>r.status===200));assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,CAP);
+  const overflow=await Promise.all([register(T,20),register(otherTicket,21)]);
+  assert.ok(overflow.every(r=>r.status===429));assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,CAP);
+  assert.equal((await register(T,0)).status,200); // existing device can renew at capacity
+  let beforeReads=reads,beforeSends=sends;
+  assert.equal((await liveSignal(Q)).status,202);
+  assert.equal(reads-beforeReads,3); // control + one shared ticket + one shared queue
+  assert.equal(sends-beforeSends,8);
+  beforeReads=reads;beforeSends=sends;
+  await liveSignal(Q);assert.equal(reads-beforeReads,2);assert.equal(sends,beforeSends);
+  beforeReads=reads;beforeSends=sends;
+  await Promise.all([liveSignal(other),liveSignal(other)]);assert.equal(sends-beforeSends,4); // atomic claims
+  assert.ok(reads-beforeReads<=6);
+  ticket.status='called';beforeSends=sends;await liveSignal(Q);assert.equal(sends-beforeSends,8);
+  ticket.status='completed';await liveSignal(Q);assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,4);
+  // A transfer hint selects the changed ticket even if the stored department is stale.
+  otherState.queueId=Q;await liveSignal(Q,{ticketHint:otherTicket});
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions WHERE queue_id=?').get(Q).n,4);
+  // Scheduled cleanup removes expired rows without reading Firebase.
+  sql.prepare('UPDATE subscriptions SET expires=? WHERE ticket=?').run(Date.now()-1,otherTicket);
+  const cleanup=[];beforeReads=reads;await worker.scheduled({},live,{waitUntil:p=>cleanup.push(p)});await Promise.all(cleanup);
+  assert.equal(reads,beforeReads);assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,0);
+  sql.prepare('UPDATE notification_read_budget SET reserved=?').run(DAILY_READ_BUDGET);
+  beforeReads=reads;assert.equal((await register(T,30)).status,429);assert.equal((await liveSignal(Q)).status,429);assert.equal(reads,beforeReads);
+
  }finally{globalThis.fetch=original;sql.close();}
 });
