@@ -1,0 +1,19 @@
+{
+  "name": "turnahead-notifications",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENABLED": "false",
+    "SITE_ROOT": "https://nittinchughani.github.io/TurnAhead/",
+    "FIREBASE_PROJECT": "turnahead-b34f9",
+    "VAPID_SUBJECT": "https://nittinchughani.github.io/TurnAhead/"
+  },
+  "d1_databases": [{"binding":"DB","database_name":"turnahead-notifications","database_id":"REPLACE_WITH_STAGING_DATABASE_ID"}],
+  "ratelimits": [
+    {"name":"REGISTER_LIMIT","namespace_id":"10401","simple":{"limit":5,"period":60}},
+    {"name":"SIGNAL_LIMIT","namespace_id":"10402","simple":{"limit":20,"period":60}}
+  ],
+  "triggers":{"crons":["0 * * * *"]},
+  "observability":{"enabled":false}
+}
