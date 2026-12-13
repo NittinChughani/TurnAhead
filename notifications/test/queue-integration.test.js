@@ -58,6 +58,8 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
  try{
   assert.equal((await request('/subscribe',{hospital:H,ticket:'X'.repeat(20),subscription})).status,403);
   assert.equal((await request('/subscribe',{hospital:H,ticket:T,subscription},null,{...env,QUEUE_TEST_EXPIRES:'1'})).status,403);
+  assert.equal((await request('/subscribe',{hospital:H,ticket:T,subscription},null,{...env,QUEUE_TEST_ONLY:undefined})).status,403);
+  assert.equal((await request('/subscribe',{hospital:H,ticket:T,subscription},null,{...env,QUEUE_TEST_ONLY:'invalid'})).status,403);
   assert.equal(reads,0);
   assert.equal((await subscribe()).status,200);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,1);
