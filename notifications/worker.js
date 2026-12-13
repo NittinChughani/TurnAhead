@@ -1,4 +1,5 @@
 import webpush from 'web-push';
+import {devicePilot} from './pilot.js';
 import {validId,dayKey,safeEndpoint,validSubscription,milestone,notificationText} from './policy.js';
 const CAP=6,TTL=30*60*60*1000;
 class Fault extends Error{constructor(status,message){super(message);this.status=status;}}
@@ -98,6 +99,7 @@ async function reconcile(env,hospital){
 export default {
  async fetch(request,env,ctx){
   try{
+   const pilot=await devicePilot(request,env,ctx,body,limit);if(pilot)return pilot;
    if(request.headers.get('Origin')!==new URL(env.SITE_ROOT).origin)fail(403,'Origin not allowed.');
    if(request.method==='OPTIONS')return json(env,request,{},200);
    if(request.method!=='POST')fail(405,'Method not allowed.');
