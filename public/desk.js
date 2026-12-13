@@ -1,7 +1,7 @@
 import {createLoginVerification} from './login-verification.js?v=1';
 import {bindSignInLoader} from './signin-loader.js?v=4.0.3';
 import {configured, auth, helpfulError} from './firebase.js';
-import {signalQueueChange,pushTestMode} from './push-client.js?v=web-push-3';
+import {signalQueueChange,pushTestMode} from './push-client.js?v=web-push-6';
 import {observeAuth, login, logout, requestVerification, refreshVerification,
   resolveWorkspace, getHospital, watchMembership,updateOwnProfilePhoto,watchHospital} from './org-store.js?v=4.0.1';
 import {canManageStaff, canManageDepartments, boardLink, isStaffRole, staffGreeting} from './org-model.js';
