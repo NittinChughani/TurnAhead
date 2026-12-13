@@ -1,6 +1,6 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-1';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-2';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
-export const pushConfigured=()=>config.enabled===true&&!!config.endpoint&&!!config.vapidPublicKey;
+export const pushConfigured=()=>(config.enabled===true||(config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1'))&&!!config.endpoint&&!!config.vapidPublicKey;
 export function pushAvailability(){
  if(!pushConfigured())return 'Lock-screen alerts are not yet configured. Keep the queue page open for live alerts.';
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -34,7 +34,7 @@ export async function disableTurnPush(hospitalId,ticketId){
  // One browser subscription may serve several tickets. Do not revoke other tickets.
 }
 export function signalQueueChange(user,hospital,queue){
- if(!pushConfigured()||!user||!validId(hospital)||!validId(queue))return;
+ if(!pushConfigured()||!user||!validId(hospital)||!(validId(queue)||queue==='general-opd'))return;
  // Intentionally detached from queue mutations. No patient details or client-selected notification text.
  void user.getIdToken().then(token=>api('/signal',{hospital,queue},token)).catch(()=>{});
 }

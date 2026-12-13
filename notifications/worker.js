@@ -1,6 +1,6 @@
 import {preparePush,deliverPush} from './sender.js';
 import {devicePilot} from './pilot.js';
-import {validId,dayKey,safeEndpoint,validSubscription,milestone,notificationText} from './policy.js';
+import {validId,validQueueId,dayKey,safeEndpoint,validSubscription,milestone,notificationText} from './policy.js';
 const CAP=6,TTL=30*60*60*1000;
 class Fault extends Error{constructor(status,message){super(message);this.status=status;}}
 function fail(status,message){throw new Fault(status,message);}
@@ -46,8 +46,14 @@ const ticketFields=['status','dayKey','queueId','doctorId','number','recallCount
 const queueFields=['dayKey','paused','lanes'];
 function readTicket(env,h,t){return readDoc(env,'hospitals/'+h+'/tickets/'+t,ticketFields);}
 async function hash(h,t,endpoint){const data=new TextEncoder().encode(h+'|'+t+'|'+endpoint);return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');}
+// In the controlled queue test, allow only one explicitly selected fictional ticket.
+function queueTestAllowed(env,h,t){
+ if(env.QUEUE_TEST_ONLY!=='true')return true;
+ return Number(env.QUEUE_TEST_EXPIRES)>Date.now()&&validId(env.QUEUE_TEST_HOSPITAL)&&validId(env.QUEUE_TEST_TICKET)&&h===env.QUEUE_TEST_HOSPITAL&&(t===undefined||t===env.QUEUE_TEST_TICKET);
+}
 async function subscribe(env,b){
  if(!validId(b.hospital)||!validId(b.ticket)||!validSubscription(b.subscription))fail(400,'Invalid ticket or subscription.');
+ if(!queueTestAllowed(env,b.hospital,b.ticket))fail(403,'Ticket not included in the test.');
  const t=await readTicket(env,b.hospital,b.ticket);
  if(!t||t.dayKey!==dayKey()||t.status!=='waiting')fail(409,'Only an active waiting ticket may enable background alerts.');
  const s=b.subscription,id=await hash(b.hospital,b.ticket,s.endpoint),now=Date.now();
@@ -61,6 +67,7 @@ async function subscribe(env,b){
 }
 async function unsubscribe(env,b){
  if(!validId(b.hospital)||!validId(b.ticket)||!safeEndpoint(b.endpoint))fail(400,'Invalid subscription.');
+ if(!queueTestAllowed(env,b.hospital,b.ticket))fail(403,'Ticket not included in the test.');
  const id=await hash(b.hospital,b.ticket,b.endpoint);
  await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(id).run();return {ok:true};
 }
@@ -73,19 +80,26 @@ async function send(env,row,event){
  if(!claim.meta.changes)return;
  const [title,message]=notificationText[event.kind];
  const subscription={endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}};
- const prepared=await preparePush(env,subscription,{kind:event.kind,title,body:message,hospital:row.hospital,ticket:row.ticket,phase:event.phase},{ttl:event.kind==='called'?120:90,urgency:event.kind==='called'?'high':'normal'});
- const response=await deliverPush(subscription,prepared);
- if(response.status===404||response.status===410)await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(row.id).run();
+ let status=-2;
+ try{
+  const prepared=await preparePush(env,subscription,{kind:event.kind,title,body:message,hospital:row.hospital,ticket:row.ticket,phase:event.phase},{ttl:event.kind==='called'?120:90,urgency:event.kind==='called'?'high':'normal'});
+  status=-3;
+  const response=await deliverPush(subscription,prepared);status=response.status;
+  if(status===404||status===410)await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(row.id).run();
+ }finally{
+  if(env.QUEUE_TEST_ONLY==='true')await env.DB.prepare('INSERT INTO queue_test_results(kind,phase,last_status) VALUES (?,?,?) ON CONFLICT(kind,phase) DO UPDATE SET last_status=excluded.last_status').bind(event.kind,event.phase,status).run();
+ }
  // Do not automatically resend uncertain deliveries or stale turn alerts.
 }
 async function reconcile(env,hospital){
  const rows=(await env.DB.prepare('SELECT * FROM subscriptions WHERE hospital=? AND expires>? LIMIT ?').bind(hospital,Date.now(),CAP).all()).results;
  const queueCache=new Map();
  for(const row of rows){
+  if(!queueTestAllowed(env,hospital,row.ticket))continue;
   try{
    const t=await readTicket(env,hospital,row.ticket);
    let q=null;
-   if(t?.status==='waiting'&&validId(t.queueId)){
+   if(t?.status==='waiting'&&validQueueId(t.queueId)){
     if(!queueCache.has(t.queueId))queueCache.set(t.queueId,readDoc(env,'hospitals/'+hospital+'/queues/'+t.queueId,queueFields));
     q=await queueCache.get(t.queueId);
    }
@@ -111,7 +125,8 @@ export default {
     return json(env,request,path==='/subscribe'?await subscribe(env,b):await unsubscribe(env,b));
    }
    if(path==='/signal'){
-    if(!validId(b.hospital)||!validId(b.queue))fail(400,'Invalid queue.');
+    if(!validId(b.hospital)||!validQueueId(b.queue))fail(400,'Invalid queue.');
+    if(!queueTestAllowed(env,b.hospital))fail(403,'Hospital not included in the test.');
     const token=request.headers.get('Authorization')?.match(/^Bearer (\S{20,4096})$/)?.[1];if(!token)fail(401,'Sign in required.');
     await limit(env.SIGNAL_LIMIT,ip);
     // This is a member-only document. Firestore validates the Firebase token,
