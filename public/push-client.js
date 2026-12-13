@@ -1,6 +1,6 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-1';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-2';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
-export const pushConfigured=()=>config.enabled===true&&!!config.endpoint&&!!config.vapidPublicKey;
+export const pushConfigured=()=>(config.enabled===true||(config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1'))&&!!config.endpoint&&!!config.vapidPublicKey;
 export function pushAvailability(){
  if(!pushConfigured())return 'Lock-screen alerts are not yet configured. Keep the queue page open for live alerts.';
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
