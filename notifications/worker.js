@@ -52,9 +52,9 @@ async function subscribe(env,b){
  const s=b.subscription,id=await hash(b.hospital,b.ticket,s.endpoint),now=Date.now();
  // Atomic insert with a hard, explicit pilot cap per hospital. Renewal preserves deduplication state.
  const result=await env.DB.prepare(`INSERT INTO subscriptions(id,hospital,ticket,endpoint,p256dh,auth,expires,recall_phase)
- SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM subscriptions WHERE hospital=? AND expires>?)<? OR EXISTS(SELECT 1 FROM subscriptions WHERE id=?)
+ SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM subscriptions WHERE hospital=? AND expires>?)<? OR EXISTS(SELECT 1 FROM subscriptions WHERE id=? AND expires>?)
  ON CONFLICT(id) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,expires=excluded.expires`)
- .bind(id,b.hospital,b.ticket,s.endpoint,s.keys.p256dh,s.keys.auth,now+TTL,Number(t.recallCount||0),b.hospital,now,CAP,id).run();
+ .bind(id,b.hospital,b.ticket,s.endpoint,s.keys.p256dh,s.keys.auth,now+TTL,Number(t.recallCount||0),b.hospital,now,CAP,id,now).run();
  if(!result.meta.changes)fail(429,'The notification pilot is full. Live tracking still works.');
  return {ok:true};
 }
