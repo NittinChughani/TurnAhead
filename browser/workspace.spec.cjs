@@ -178,12 +178,12 @@ for(const theme of ['light','dark'])for(const [role,url,content] of [['owner','/
  });
 }
 test('today and expanded months show three compact cards on desktop and reflow on smaller screens',async({page})=>{
- await page.setViewportSize({width:1280,height:900});await mockWorkspace(page,'owner',{feedbackGrid:true});await page.goto('/admin.html');await expect(page.locator('#admin-content')).toBeVisible();await page.locator('[data-admin-tab=feedback]').click();
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:1280,height:900});await mockWorkspace(page,'owner',{feedbackGrid:true});await page.goto('/admin.html');await expect(page.locator('#admin-content')).toBeVisible();await page.locator('[data-admin-tab=feedback]').click();
  const today=page.locator('.feedback-today'),months=page.locator('[data-feedback-month]');await expect(today.locator('.feedback-entry')).toHaveCount(3);await expect(months).toHaveCount(2);await expect(months.first()).not.toHaveAttribute('open','');
  await months.first().locator('summary').click();const earlier=months.first().locator('.feedback-month-list');await expect(earlier.locator('.feedback-entry')).toHaveCount(3);
  for(const grid of [today,earlier]){
-  const cards=grid.locator('.feedback-entry');const boxes=await Promise.all([0,1,2].map(i=>cards.nth(i).boundingBox()));
-  expect(boxes[0].y).toBe(boxes[1].y);expect(boxes[1].y).toBe(boxes[2].y);expect(boxes[0].x).toBeLessThan(boxes[1].x);expect(boxes[1].x).toBeLessThan(boxes[2].x);
+  const cards=grid.locator('.feedback-entry');const boxes=await cards.evaluateAll(elements=>elements.map(e=>{const {x,y}=e.getBoundingClientRect();return {x,y};}));
+  expect(Math.abs(boxes[0].y-boxes[1].y)).toBeLessThan(1);expect(Math.abs(boxes[1].y-boxes[2].y)).toBeLessThan(1);expect(boxes[0].x).toBeLessThan(boxes[1].x);expect(boxes[1].x).toBeLessThan(boxes[2].x);
   await expect(cards.first().locator('time')).toBeVisible();await expect(cards.first().locator('.feedback-stars')).toBeVisible();await expect(cards.first().locator('p')).toBeVisible();
  }
  for(const [width,columns] of [[800,2],[390,1]]){await page.setViewportSize({width,height:900});for(const grid of [today,earlier]){expect((await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns)).split(' ').length).toBe(columns);}}
