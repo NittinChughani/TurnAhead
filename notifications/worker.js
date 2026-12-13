@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import {preparePush,deliverPush} from './sender.js';
 import {devicePilot} from './pilot.js';
 import {validId,dayKey,safeEndpoint,validSubscription,milestone,notificationText} from './policy.js';
 const CAP=6,TTL=30*60*60*1000;
@@ -72,10 +72,9 @@ async function send(env,row,event){
  const claim=await env.DB.prepare('UPDATE subscriptions SET '+col+'=? WHERE id=? AND '+col+'<? AND expires>?').bind(event.phase,row.id,event.phase,Date.now()).run();
  if(!claim.meta.changes)return;
  const [title,message]=notificationText[event.kind];
- const details=webpush.generateRequestDetails({endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}},
-  JSON.stringify({kind:event.kind,title,body:message,hospital:row.hospital,ticket:row.ticket,phase:event.phase}),
-  {TTL:event.kind==='called'?120:90,urgency:event.kind==='called'?'high':'normal',vapidDetails:{subject:env.VAPID_SUBJECT,publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY}});
- const response=await fetch(details.endpoint,{method:details.method,headers:details.headers,body:details.body,redirect:'error'});
+ const subscription={endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}};
+ const prepared=await preparePush(env,subscription,{kind:event.kind,title,body:message,hospital:row.hospital,ticket:row.ticket,phase:event.phase},{ttl:event.kind==='called'?120:90,urgency:event.kind==='called'?'high':'normal'});
+ const response=await deliverPush(subscription,prepared);
  if(response.status===404||response.status===410)await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(row.id).run();
  // Do not automatically resend uncertain deliveries or stale turn alerts.
 }
