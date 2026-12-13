@@ -65,3 +65,20 @@ test('recall notification remains distinct and re-alerts after a missed call',as
  await push('near',1);await push('called',1);assert.equal(shown.size,2);assert.match(shown.get(recallTag).title,/recalled/);assert.equal(shown.get(turnTag).data.phase,1);
  await push('recall',1);assert.equal(shown.has(turnTag),true);
 });
+
+test('patient notifications are accessible from the navbar without the extra card',()=>{
+ const html=readFileSync(new URL('../public/track.html',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../public/track.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../public/patient-ticket.css',import.meta.url),'utf8');
+ const nav=html.match(/<nav class="nav shell">[\s\S]*?<\/nav>/)[0];
+ assert.match(nav,/id="patient-alert-toggle"[\s\S]*?data-theme-toggle/);
+ assert.match(nav,/aria-haspopup="dialog"/);
+ assert.doesNotMatch(html,/GOOD TO KNOW|data-i18n="goodToKnow"/);
+ assert.match(html,/<dialog id="patient-alert-dialog"[\s\S]*?id="enable-alerts"[\s\S]*?id="disable-push"/);
+ assert.match(js,/alertDialog\.showModal\(\)/);
+ assert.match(js,/alertDialog\.close\(\)/);
+ assert.match(js,/await registerTurnPush\(hospitalId,ticketId\)/);
+ assert.match(js,/await disableTurnPush\(hospitalId,ticketId\)/);
+ assert.match(css,/\.patient-alert-dialog:not\(\[open\]\)\{display:none\}/);
+ for(const file of ['public/index.html','public/desk.html','public/admin.html','public/board.html'])assert.doesNotMatch(readFileSync(new URL('../'+file,import.meta.url),'utf8'),/id="patient-alert-toggle"/);
+});
