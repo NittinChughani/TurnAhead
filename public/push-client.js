@@ -34,7 +34,7 @@ export async function disableTurnPush(hospitalId,ticketId){
  // One browser subscription may serve several tickets. Do not revoke other tickets.
 }
 export function signalQueueChange(user,hospital,queue){
- if(!pushConfigured()||!user||!validId(hospital)||!validId(queue))return;
+ if(!pushConfigured()||!user||!validId(hospital)||!(validId(queue)||queue==='general-opd'))return;
  // Intentionally detached from queue mutations. No patient details or client-selected notification text.
  void user.getIdToken().then(token=>api('/signal',{hospital,queue},token)).catch(()=>{});
 }
