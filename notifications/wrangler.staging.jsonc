@@ -3,7 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
-    "nodejs_compat"
+    "nodejs_compat", "fetch_redirect_error"
   ],
   "vars": {
     "ENABLED": "false",
