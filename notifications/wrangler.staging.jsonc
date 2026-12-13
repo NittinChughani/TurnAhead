@@ -1,5 +1,5 @@
 {
-  "name": "turnahead-notifications-staging",
+  "name": "turnahead-notifications",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
@@ -8,7 +8,7 @@
   ],
   "vars": {
     "VAPID_SUBJECT": "https://nittinchughani.github.io/TurnAhead/",
-    "PILOT_ORIGIN": "https://turnahead-notifications-staging.turnahead.workers.dev",
+    "PILOT_ORIGIN": "https://turnahead-notifications.turnahead.workers.dev",
     "QUEUE_TEST_ONLY": "true"
   },
   "d1_databases": [
