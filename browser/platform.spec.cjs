@@ -18,7 +18,7 @@ test.beforeEach(async({page})=>{
 });
 test('public pages render and pricing responds across browser engines',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/index.html');await expect(page.locator('.ta-hero-stage h1')).toContainText('Less waiting.');
+ await page.goto('/index.html');await expect(page.locator('.ta-hero-5e h1')).toContainText('Less waiting.');
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  await page.goto('/pricing.html');await expect(page.locator('#pricing-plans')).toContainText('PKR 4,999');
  await page.locator('[data-cycle=annual]').click();await expect(page.locator('#pricing-plans')).toContainText('PKR 149,990');
