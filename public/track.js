@@ -1,7 +1,7 @@
 import {configured,helpfulError} from './firebase.js';
 import {getHospital} from './org-store.js?v=3.3.1';
 import {applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
-import {registerTurnPush,disableTurnPush,pushAvailability,pushConfigured} from './push-client.js?v=web-push-4';
+import {registerTurnPush,disableTurnPush,pushAvailability,pushConfigured} from './push-client.js?v=web-push-6';
 import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=perf-1';
 import {t as tfn,bindLanguage} from './locale.js?v=2.6.1';
 import {nearTurnMilestone,shouldApplyTicket} from './v26-engine.js?v=2.6.3';
