@@ -1,7 +1,7 @@
 import {configured,helpfulError} from './firebase.js';
 import {getHospital} from './org-store.js?v=3.3.1';
 import {applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
-import {registerTurnPush,disableTurnPush,pushAvailability,pushConfigured} from './push-client.js?v=web-push-7';
+import {registerTurnPush,disableTurnPush,pushAvailability,pushConfigured} from './push-client.js?v=web-push-8';
 import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=perf-1';
 import {t as tfn,bindLanguage} from './locale.js?v=2.6.1';
 import {nearTurnMilestone,shouldApplyTicket} from './v26-engine.js?v=2.6.3';
@@ -193,7 +193,7 @@ $('feedback-form').addEventListener('submit',async e=>{
 bindLanguage();
 $('disable-push').hidden=!pushConfigured();
 $('enable-alerts').addEventListener('click',async()=>{
- const button=$('enable-alerts');button.disabled=true;
+ const button=$('enable-alerts');button.disabled=true;button.textContent='Enabling alerts…';$('alert-state').textContent='Checking notification permission and registration…';
  try{
   vibrationEnabled=typeof navigator.vibrate==='function';
   if(vibrationEnabled){try{navigator.vibrate(40);}catch{vibrationEnabled=false;}}
@@ -202,7 +202,7 @@ $('enable-alerts').addEventListener('click',async()=>{
   let pushNote=unavailable||'Keep this page open for live alerts.';
   if(alerts&&hospitalId&&!unavailable){
    try{const push=await registerTurnPush(hospitalId,ticketId);backgroundAlerts=push.enabled;pushNote=push.reason;}
-   catch{backgroundAlerts=false;pushNote='Background alerts unavailable. Live tracking still works.';}
+   catch(error){backgroundAlerts=false;const message=String(error?.message||'');pushNote=/^HTTP \d{3}: /.test(message)?message.slice(10)+' Live tracking still works.':'Background alerts unavailable. Live tracking still works.';}
   }
   $('alert-state').textContent=[alerts?'Browser alerts enabled':'Browser alerts unavailable',vibrationEnabled?'Vibration supported':'Vibration not supported',pushNote].join(' · ');
   button.textContent=backgroundAlerts?'Background alerts enabled ✓':'Enable turn alerts & vibration ↗';

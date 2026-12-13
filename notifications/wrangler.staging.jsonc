@@ -9,7 +9,8 @@
   "vars": {
     "VAPID_SUBJECT": "https://nittinchughani.github.io/TurnAhead/",
     "PILOT_ORIGIN": "https://turnahead-notifications.turnahead.workers.dev",
-    "QUEUE_TEST_ONLY": "true"
+    "QUEUE_TEST_ONLY": "false",
+    "PILOT_TEST_ENABLED": "false"
   },
   "d1_databases": [
     {

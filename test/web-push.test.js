@@ -42,9 +42,12 @@ test('service worker renders only fixed private-safe notifications and validates
  click('https://evil.example/track.html?hospital='+hospital+'&ticket='+ticket);assert.equal(opened.length,0);
  click(shown[0].options.data.url);await pending;assert.equal(opened[0],shown[0].options.data.url);
 });
-test('public deployment remains disabled and queue signals never await delivery',()=>{
+test('public rollout is explicit, test controls are disabled and queue signals never await delivery',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- assert.match(read('public/push-config.js'),/enabled:false/);
+ assert.match(read('public/push-config.js'),/enabled:true/);
+ assert.match(read('public/push-config.js'),/pilotEnabled:false/);
+ assert.match(read('notifications/wrangler.staging.jsonc'),/"QUEUE_TEST_ONLY": "false"/);
+ assert.match(read('notifications/wrangler.staging.jsonc'),/"PILOT_TEST_ENABLED": "false"/);
  assert.match(read('notifications/wrangler.example.jsonc'),/"ENABLED": "false"/);
  assert.match(read('public/desk.js'),/signalQueueChange\(auth.currentUser,hid,id,reportPushTest\)/);
  assert.doesNotMatch(read('public/desk.js'),/await signalQueueChange/);
