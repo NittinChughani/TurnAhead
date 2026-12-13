@@ -1,7 +1,7 @@
 import {configured,helpfulError} from './firebase.js';
 import {getHospital} from './org-store.js?v=3.3.1';
 import {applyHospitalBrand} from './hospital-custom.js?v=3.1.0';
-import {registerTurnPush} from './push-client.js';
+import {registerTurnPush,disableTurnPush,pushAvailability,pushConfigured} from './push-client.js?v=web-push-1';
 import {observeTicket,observeQueue,fetchTicketFromServer,submitFeedback} from './store.js?v=perf-1';
 import {t as tfn,bindLanguage} from './locale.js?v=2.6.1';
 import {nearTurnMilestone,shouldApplyTicket} from './v26-engine.js?v=2.6.3';
@@ -12,6 +12,7 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const ticketId=params.get('ticket'),hospitalId=params.get('hospital');
 
+let backgroundAlerts=false;
 let facility='Your hospital',currentTicket=null,currentQueue=null,stopQueue=null,subscribedQueueId=null,alerts=false,vibrationEnabled=false,hadLoaded=false,lastStatus='',lastAhead=null,lastConfirmed=0,refreshing=false,lastRefresh=0,missingConfirmed=false;
 const loader=$('track-loading');
 setTimeout(()=>{if(!loader.hidden)$('track-loading-note').textContent='Still connecting. Your queue will appear as soon as the live service responds.';},3200);
@@ -89,7 +90,7 @@ function update(){
   if(hadLoaded&&lastStatus!=='called'&&shownStatus==='called'&&vibrationEnabled&&typeof navigator.vibrate==='function'&&document.visibilityState==='visible'){
     try{navigator.vibrate([280,120,280,120,380]);}catch{vibrationEnabled=false;}
   }
-  if(hadLoaded&&alerts&&'Notification' in window&&Notification.permission==='granted'){
+  if(hadLoaded&&alerts&&!backgroundAlerts&&'Notification' in window&&Notification.permission==='granted'){
     if(lastStatus!=='called'&&shownStatus==='called')notify('Your turn is ready',`${t.code} — please return to ${t.queueName}.`);
     else if(validWait&&ahead>0&&ahead<=2&&(lastAhead===null||lastAhead>2)&&!session.getItem('ta-near-'+ticketId+'-'+(t.recallCount||0))){
       notify('Almost your turn',`${ahead} ahead of ${t.code}. Stay nearby.`);session.setItem('ta-near-'+ticketId+'-'+(t.recallCount||0),'yes');
@@ -190,15 +191,28 @@ $('feedback-form').addEventListener('submit',async e=>{
   }
 });
 bindLanguage();
+$('disable-push').hidden=!pushConfigured();
 $('enable-alerts').addEventListener('click',async()=>{
+ const button=$('enable-alerts');button.disabled=true;
+ try{
   vibrationEnabled=typeof navigator.vibrate==='function';
-  // User tap enables vibration where supported; many browsers (especially iOS) ignore it.
   if(vibrationEnabled){try{navigator.vibrate(40);}catch{vibrationEnabled=false;}}
-  if('Notification' in window&&window.isSecureContext){try{alerts=(await Notification.requestPermission())==='granted';}catch{alerts=false;}}
-  let pushNote='Keep this page open for live browser alerts.';
-  if(alerts&&hospitalId){try{const push=await registerTurnPush(hospitalId,ticketId);pushNote=push.reason;}catch(err){console.warn('Background push not registered:',err);pushNote='Background push unavailable. Live alerts still work while this page stays open.';}}
+  const unavailable=pushAvailability();
+  if('Notification'in window&&window.isSecureContext){try{alerts=(await Notification.requestPermission())==='granted';}catch{alerts=false;}}
+  let pushNote=unavailable||'Keep this page open for live alerts.';
+  if(alerts&&hospitalId&&!unavailable){
+   try{const push=await registerTurnPush(hospitalId,ticketId);backgroundAlerts=push.enabled;pushNote=push.reason;}
+   catch{backgroundAlerts=false;pushNote='Background alerts unavailable. Live tracking still works.';}
+  }
   $('alert-state').textContent=[alerts?'Browser alerts enabled':'Browser alerts unavailable',vibrationEnabled?'Vibration supported':'Vibration not supported',pushNote].join(' · ');
-  $('enable-alerts').textContent='Turn alerts configured ✓';
+  button.textContent=backgroundAlerts?'Background alerts enabled ✓':'Enable turn alerts & vibration ↗';
+ }finally{button.disabled=false;}
+});
+$('disable-push').addEventListener('click',async()=>{
+ const button=$('disable-push');button.disabled=true;
+ try{await disableTurnPush(hospitalId,ticketId);backgroundAlerts=false;alerts=false;$('alert-state').textContent='Background alerts disabled for this ticket. Live tracking remains available.';$('enable-alerts').textContent='Enable turn alerts & vibration ↗';}
+ catch{$('alert-state').textContent='Could not confirm removal. Try again or revoke notification permission in your browser.';}
+ finally{button.disabled=false;}
 });
 if(!configured)fail('This website is not connected to Firebase yet. Please contact reception.');
 else if(ticketId&&!hospitalId&&/^[A-Za-z0-9]{20}$/.test(ticketId)){

@@ -1,6 +1,7 @@
 import {createLoginVerification} from './login-verification.js?v=1';
 import {bindSignInLoader} from './signin-loader.js?v=4.0.3';
 import {configured, auth, helpfulError} from './firebase.js';
+import {signalQueueChange} from './push-client.js?v=web-push-1';
 import {observeAuth, login, logout, requestVerification, refreshVerification,
   resolveWorkspace, getHospital, watchMembership,updateOwnProfilePhoto,watchHospital} from './org-store.js?v=4.0.1';
 import {canManageStaff, canManageDepartments, boardLink, isStaffRole, staffGreeting} from './org-model.js';
@@ -131,7 +132,7 @@ $('missed-list').addEventListener('click',async e=>{
   const ticket=tickets.find(x=>x.id===b.dataset.recall);if(!ticket)return;
   const token=beginMutation();if(!token)return;const hid=currentHospital.id,epoch=workspaceEpoch;
   b.disabled=true;
-  try{const result=await recallMissedTicket(hid,ticket.queueId,ticket.id);if(epoch!==workspaceEpoch)return;notice(`${result.code} recalled to the END of the doctor queue.`,false);}
+  try{const result=await recallMissedTicket(hid,ticket.queueId,ticket.id);signalQueueChange(auth.currentUser,hid,ticket.queueId);if(epoch!==workspaceEpoch)return;notice(`${result.code} recalled to the END of the doctor queue.`,false);}
   catch(err){if(epoch===workspaceEpoch)notice(helpfulError(err),true);}finally{endMutation(token);}
 });
 bindLanguage(()=>render());
@@ -139,6 +140,7 @@ async function action(id,doctorId,kind,button){
   const token=beginMutation();if(!token)return;const epoch=workspaceEpoch,hid=currentHospital.id,counter=selectedCounter;
   button.disabled=true;button.textContent='Updating…';
   try{if(kind==='next'&&selectedCounter>hospitalCustomization(currentHospital).counters)throw Error('This counter is available for finishing active tickets only.');const r=await performAction(hid,id,kind,doctorId,counter);
+    signalQueueChange(auth.currentUser,hid,id);
     if(epoch!==workspaceEpoch)return;
     notice(`${r.code?r.code+' · ':''}${{next:'Called from '+r.counter,complete:'Marked complete',skip:'Skipped',pause:'Doctor on break',resume:'Doctor resumed','pause-department':'Department paused','resume-department':'Department resumed'}[kind]}.`);
   }catch(e){if(epoch===workspaceEpoch)notice(helpfulError(e),true);}finally{endMutation(token);}
@@ -318,7 +320,7 @@ $('ticket-change-form').addEventListener('submit',async e=>{
  if(mode==='transfer'&&doctorId===ticket.doctorId){$('change-state').textContent='Choose a different doctor.';return;}
  const hid=currentHospital.id,epoch=workspaceEpoch,token=beginMutation();if(!token)return;
  const b=e.target.querySelector('[type=submit]');b.disabled=true;
- try{const result=await changeWaitingTicket(hid,ticket.queueId,ticket.id,doctorId,details);if(epoch===workspaceEpoch){$('ticket-change-dialog').close();notice(result.kind==='department-transfer'?'Transferred to '+result.code+'. Existing QR remains valid; tell the patient their new code or reprint.':'Ticket updated. The existing QR remains valid.');}}
+ try{const result=await changeWaitingTicket(hid,ticket.queueId,ticket.id,doctorId,details);signalQueueChange(auth.currentUser,hid,ticket.queueId);if(epoch===workspaceEpoch){$('ticket-change-dialog').close();notice(result.kind==='department-transfer'?'Transferred to '+result.code+'. Existing QR remains valid; tell the patient their new code or reprint.':'Ticket updated. The existing QR remains valid.');}}
  catch(err){if(epoch===workspaceEpoch)$('change-state').textContent=helpfulError(err);}
  finally{b.disabled=false;endMutation(token);}
 });

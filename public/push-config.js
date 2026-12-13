@@ -1,9 +1,8 @@
-/** Optional push service. Leave blank on the zero-cost GitHub Pages/Spark deployment.
- *  To enable lock-screen push: deploy the protected Firebase Cloud Functions,
- *  set a Firebase Messaging Web Push VAPID public key and run live device tests.
+/** Disabled until the Cloudflare pilot is provisioned and real delivery is tested.
+ * Public VAPID key only; never put the private key in the website.
  */
 export const turnaheadPushConfig = {
-  vapidPublicKey: '',
-  appCheckSiteKey: '',
-  region: 'us-central1'
+  enabled:false,
+  endpoint:'',
+  vapidPublicKey:''
 };
