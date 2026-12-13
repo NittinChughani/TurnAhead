@@ -50,3 +50,15 @@ test('public deployment remains disabled and queue signals never await delivery'
  assert.doesNotMatch(read('public/desk.js'),/await signalQueueChange/);
  assert.doesNotMatch(read('notifications/worker.js'),/patientName|doctorName/);
 });
+
+test('recall notification remains distinct and re-alerts after a missed call',async()=>{
+ const handlers={},shown=new Map(),closed=[];let pending;
+ const self={addEventListener:(k,f)=>handlers[k]=f,registration:{scope:'https://example.test/TurnAhead/',getNotifications:async({tag})=>shown.has(tag)?[{data:shown.get(tag).data,close(){closed.push(tag);shown.delete(tag);}}]:[],showNotification:async(title,options)=>shown.set(options.tag,{title,...options})}};
+ runInNewContext(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),{self,URL,Number});
+ const hospital='A'.repeat(20),ticket='B'.repeat(20),turnTag='ta-turn-'+ticket,recallTag='ta-recall-'+ticket;
+ const push=async(kind,phase)=>{handlers.push({data:{json:()=>({kind,phase,hospital,ticket})},waitUntil:p=>pending=p});await pending;};
+ await push('called',0);assert.equal(shown.get(turnTag).renotify,true);
+ await push('recall',1);assert.deepEqual(closed,[turnTag]);assert.equal(shown.get(recallTag).renotify,true);assert.match(shown.get(recallTag).title,/recalled/);
+ await push('near',1);await push('called',1);assert.equal(shown.size,2);assert.match(shown.get(recallTag).title,/recalled/);assert.equal(shown.get(turnTag).data.phase,1);
+ await push('recall',1);assert.equal(shown.has(turnTag),true);
+});

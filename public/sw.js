@@ -14,8 +14,19 @@ self.addEventListener('push',event=>{
  const [title,body]=messages[data.kind];
  const url=new URL('track.html',self.registration.scope);
  url.searchParams.set('hospital',data.hospital);url.searchParams.set('ticket',data.ticket);
- // Use one notification per ticket so a newer called alert replaces an old near alert.
- event.waitUntil(self.registration.showNotification('TurnAhead · '+title,{body,icon:new URL('assets/favicon.png',self.registration.scope).href,tag:'ta-turn-'+data.ticket,renotify:data.kind==='called',data:{url:url.href}}));
+ // Recall is a distinct event: never let a following near/called alert replace it.
+ const turnTag='ta-turn-'+data.ticket,recallTag='ta-recall-'+data.ticket;
+ event.waitUntil((async()=>{
+  if(data.kind==='recall'&&typeof self.registration.getNotifications==='function'){
+   // Close only stale turn alerts from earlier phases, not a new call.
+   try{
+    for(const n of await self.registration.getNotifications({tag:turnTag})){
+     if(!Number.isSafeInteger(n.data?.phase)||n.data.phase<data.phase)n.close();
+    }
+   }catch{/* Failure to clear an older alert must not prevent the recall. */}
+  }
+  await self.registration.showNotification('TurnAhead · '+title,{body,icon:new URL('assets/favicon.png',self.registration.scope).href,tag:data.kind==='recall'?recallTag:turnTag,renotify:data.kind!=='near',data:{url:url.href,phase:data.phase}});
+ })());
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();let url;
