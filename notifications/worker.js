@@ -49,7 +49,7 @@ async function hash(h,t,endpoint){const data=new TextEncoder().encode(h+'|'+t+'|
 // In the controlled queue test, allow only one explicitly selected fictional ticket.
 function queueTestAllowed(env,h,t){
  if(env.QUEUE_TEST_ONLY!=='true')return true;
- return validId(env.QUEUE_TEST_HOSPITAL)&&validId(env.QUEUE_TEST_TICKET)&&h===env.QUEUE_TEST_HOSPITAL&&(t===undefined||t===env.QUEUE_TEST_TICKET);
+ return Number(env.QUEUE_TEST_EXPIRES)>Date.now()&&validId(env.QUEUE_TEST_HOSPITAL)&&validId(env.QUEUE_TEST_TICKET)&&h===env.QUEUE_TEST_HOSPITAL&&(t===undefined||t===env.QUEUE_TEST_TICKET);
 }
 async function subscribe(env,b){
  if(!validId(b.hospital)||!validId(b.ticket)||!validSubscription(b.subscription))fail(400,'Invalid ticket or subscription.');
