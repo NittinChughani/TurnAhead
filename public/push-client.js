@@ -1,4 +1,4 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-3';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-4';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
 export const pushTestMode=()=>config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1';
 export const pushConfigured=()=>(config.enabled===true||pushTestMode())&&!!config.endpoint&&!!config.vapidPublicKey;
@@ -21,7 +21,7 @@ async function api(path,body,token){
  }
  return data;
 }
-async function worker(){await navigator.serviceWorker.register('./sw.js',{scope:'./'});return navigator.serviceWorker.ready;}
+async function worker(){await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});return navigator.serviceWorker.ready;}
 export async function registerTurnPush(hospitalId,ticketId){
  const unavailable=pushAvailability();if(unavailable)return {enabled:false,reason:unavailable};
  if(!validId(hospitalId)||!validId(ticketId))return {enabled:false,reason:'Invalid ticket.'};
