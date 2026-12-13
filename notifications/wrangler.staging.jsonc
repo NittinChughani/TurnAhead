@@ -3,7 +3,8 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
-    "nodejs_compat", "fetch_redirect_error"
+    "nodejs_compat",
+    "fetch_redirect_error"
   ],
   "vars": {
     "ENABLED": "false",
@@ -11,7 +12,8 @@
     "FIREBASE_PROJECT": "replace-with-staging-project",
     "VAPID_SUBJECT": "https://nittinchughani.github.io/TurnAhead/",
     "PILOT_TEST_ENABLED": "true",
-    "PILOT_ORIGIN": "https://turnahead-notifications-staging.turnahead.workers.dev"
+    "PILOT_ORIGIN": "https://turnahead-notifications-staging.turnahead.workers.dev",
+    "QUEUE_TEST_ONLY": "true"
   },
   "d1_databases": [
     {
