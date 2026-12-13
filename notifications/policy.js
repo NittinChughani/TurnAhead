@@ -1,4 +1,5 @@
 export const validId=value=>typeof value==='string'&&/^[A-Za-z0-9]{20}$/.test(value);
+export const validQueueId=value=>value==='general-opd'||validId(value);
 export function dayKey(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const get=type=>parts.find(p=>p.type===type).value;
