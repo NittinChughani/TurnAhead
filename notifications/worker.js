@@ -63,7 +63,8 @@ function readTicket(env,h,t){return readDoc(env,'hospitals/'+h+'/tickets/'+t,tic
 async function hash(h,t,endpoint){const data=new TextEncoder().encode(h+'|'+t+'|'+endpoint);return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');}
 // In the controlled queue test, allow only one explicitly selected fictional ticket.
 function queueTestAllowed(env,h,t){
- if(env.QUEUE_TEST_ONLY!=='true')return true;
+ if(env.QUEUE_TEST_ONLY==='false')return true;
+ if(env.QUEUE_TEST_ONLY!=='true')return false;
  return Number(env.QUEUE_TEST_EXPIRES)>Date.now()&&validId(env.QUEUE_TEST_HOSPITAL)&&validId(env.QUEUE_TEST_TICKET)&&h===env.QUEUE_TEST_HOSPITAL&&(t===undefined||t===env.QUEUE_TEST_TICKET);
 }
 async function subscribe(env,b){
