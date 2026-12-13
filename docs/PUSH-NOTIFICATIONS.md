@@ -1,28 +1,16 @@
-# Optional TurnAhead background notifications — deploy only with consent and a trusted server
+# Background and lock-screen notification pilot
 
-TurnAhead v2.5.2 adds **in-page** turn alerts on supported browsers plus an **optional, disabled-by-default** Web Push integration. The existing GitHub Pages + Firebase Spark (free) installation **does not send lock-screen notifications** while browsers are closed.
+TurnAhead's Cloudflare Web Push pilot is intentionally disabled in public/push-config.js and in notifications/wrangler.example.jsonc. Existing foreground tracking, alerts and ticket generation do not depend on this feature. The old Firebase Functions implementation is retained as inactive historical code; no Blaze upgrade is required for the new pilot.
 
-## Why the setup is optional
+## Setup and verification (staging only)
 
-* Background notifications require a server to authenticate, send and revoke push messages when a queue ticket is called. A GitHub Pages page or client Firebase API key cannot securely send push messages by itself.
-* The included sender lives in `functions/index.js`. **Cloud Functions for Firebase requires the Blaze billing plan**, which entails connecting a billing account and potential charges. Do not upgrade the Firebase project or deploy this backend without an explicit decision from its owner. No automated billing or deployment actions are included.
-* iOS 16.4+ supports Web Push for compatible **Home Screen installed** web apps, not arbitrary Safari browser tabs. The patient must add TurnAhead to the Home Screen, open it from that icon and grant notification permission. Some devices, Focus modes, system restrictions, power management or connectivity issues can suppress or delay delivery. Neither iOS vibration nor guaranteed delivery in every condition is possible.
-* Android/desktop Web Push requires compatible browser settings, explicit permission, network access and a working server. No notification is guaranteed to arrive within a strict time limit.
+- Use a separate free Cloudflare Worker and D1 database. Apply notifications/schema.sql and copy the example Wrangler configuration, replacing the database ID and selecting an isolated staging Firebase project and site root. Install the pinned package with npm install in notifications. Keep the pilot disabled until the bindings and secrets are ready.
+- Generate a VAPID key pair locally using the web-push package's generateVAPIDKeys API. Store VAPID_PRIVATE_KEY only as a Worker secret, never in GitHub, client config, screenshots or chat. Set VAPID_PUBLIC_KEY on the Worker and copy its public value to the website pilot configuration; use a deployed HTTPS Worker origin as endpoint. Do not upgrade billing or enable production delivery without testing.
+- Enable both staging flags, use fictional tickets only, verify browser permission, subscribe/unsubscribe, duplicate suppression, recall, near turn, called, completion, expiry, invalid credentials and quota behavior. Test a locked Android device and a supported iOS Home Screen web app; confirm that the installed app can reopen the private ticket. iOS onboarding may require further changes before activation.
+- Keep the regular tracking page usable even if push is not supported, denied, delayed, or unavailable. Reception remains authoritative. No guaranteed delivery or automatic retry of uncertain sends.
 
-## Activation prerequisites (not yet configured or deployed)
+## Boundaries
 
-1. Decide whether the organization permits Blaze billing and background notifications, and perform a privacy/security review first.
-2. In the Firebase project, enable Firebase Cloud Messaging for web and generate a Web Push VAPID public key. Configure **App Check** with a reCAPTCHA v3 site key for the exact GitHub Pages origin, and verify App Check for Cloud Functions.
-3. Set the two public values in `public/push-config.js`: `vapidPublicKey` and `appCheckSiteKey`. Do not commit private server keys or service-account JSON.
-4. Review abuse prevention, ticket lifetime, anonymous QR-bearer access, revocation and subscription cleanup. The included endpoint enforces App Check and caps active registrations, but it has **not** undergone a production security review. Production operations may need stronger per-device throttling, token revocation, and TTL deletion policies.
-5. Install dependencies in `functions/`, deploy the functions using the Firebase CLI **only after the owner agrees to billing**, and test the `registerTurnAlert` callable and `deliverCalledTurnAlert` Firestore trigger.
-6. Install the website as a Home Screen app on a supported iPhone. Open the ticket page from the installed icon, tap Enable turn alerts, allow permission and check that the site reports successful push registration. Verify a locked-screen test by issuing and calling a fictional ticket.
-7. Test opt-in/out, stale tokens, disconnected devices, duplicate triggers, multiple subscriptions, denial of unauthorized Firestore access, and actual delivery on Android and iOS. Until verified, explicitly describe background notifications as **experimental**.
+The Worker authenticates reception signals by reading an existing member-only Firestore controls document using the staff Firebase ID token. It reads only masked status/queue fields, never names, doctor names or medical notes. Subscription IDs and endpoints are sensitive and stored in private D1; no public list endpoint. The payload contains a private ticket link, encrypted by standard Web Push, and generic notification text. Device subscriptions expire after 30 hours and are cleaned hourly or when completed/missing/expired. A skipped ticket may remain until recall or expiration. The pilot has a deliberate hard cap of six active device subscriptions per hospital to limit subrequests and CPU, not a production capacity guarantee. The cap must be revisited after measurement. Worker rate limits are per IP/location; further abuse and quota review is required.
 
-## Patient privacy
-
-The push payload includes **only the ticket code and a short action prompt**. It does not send the patient's name, doctor's name, diagnosis, room number, or staff identity to the lock screen. Notification click returns to the private QR tracking URL. Anyone with that URL can see visit details: patients should protect their QR links. FCM device tokens are held only in a server-managed subcollection denied to web clients by Firestore rules and retained only for a short period (cleanup policies are still required for a real deployment).
-
-## Zero-cost mode
-
-When `public/push-config.js` has empty keys, the patient page continues to support ordinary live updates and browser notifications **while open**, but tells the patient that lock-screen delivery is not configured. No Cloud Functions and no Firebase Storage bucket are necessary for the other v2.5.2 improvements.
+Queue signals run after confirmed reception mutations, without waiting for notification delivery. This is best-effort event delivery, not a durable Firestore trigger: closing a reception tab immediately, a failed signal, or free-tier limits can cause a missed alert. No claim of end-to-end exactly-once delivery. A database claim prevents duplicate attempts per milestone and recall phase; uncertain sends are not retried. Transfers and recalls are rechecked from current Firebase state. No background queue polling, no paid service or live configuration change in this initial implementation. A load test and privacy review are required before a real hospital deployment.
