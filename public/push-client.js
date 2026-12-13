@@ -1,4 +1,4 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-4';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-6';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
 export const pushTestMode=()=>config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1';
 export const pushConfigured=()=>(config.enabled===true||pushTestMode())&&!!config.endpoint&&!!config.vapidPublicKey;
