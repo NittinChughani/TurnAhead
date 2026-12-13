@@ -5,10 +5,13 @@ import {validId,validQueueId,dayKey,safeEndpoint,validSubscription,milestone,not
 export const CAP=12,DAILY_READ_BUDGET=5000;
 const TTL=30*60*60*1000;
 function budgetDay(now=new Date()){
- return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const part=type=>parts.find(p=>p.type===type).value;
+ return part('year')+'-'+part('month')+'-'+part('day');
 }
 async function reserveReads(env,count){
  if(!count)return;
+ if(!Number.isSafeInteger(count)||count<0||count>DAILY_READ_BUDGET)fail(429,'Daily notification capacity reached. Live tracking still works.');
  const r=await env.DB.prepare(`INSERT INTO notification_read_budget(day,reserved) VALUES (?,?)
  ON CONFLICT(day) DO UPDATE SET reserved=reserved+excluded.reserved WHERE reserved+excluded.reserved<=?`)
  .bind(budgetDay(),count,DAILY_READ_BUDGET).run();
