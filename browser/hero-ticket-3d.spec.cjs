@@ -1,88 +1,46 @@
 const {test,expect}=require('@playwright/test');
-const matrix=async ticket=>ticket.locator('.ticket-rotor').evaluate(e=>getComputedStyle(e).transform);
-test('homepage ticket rotates in 3D, keeps floating, and resets',async({page})=>{
- await page.setViewportSize({width:1440,height:900});
+test('illuminated edge replaces the product demo with a minimal hero',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:1440,height:900});
  await page.goto('/index.html');
- const ticket=page.locator('[data-ticket-3d]');
- await expect(ticket).toHaveClass(/ticket-interactive/);
- await expect(ticket).toHaveCSS('animation-iteration-count','1, infinite');
- await expect(ticket.locator('.ticket-front')).toContainText('GEN-024');
- const reset=page.getByRole('button',{name:'Reset view'});
- await expect(reset).toBeHidden();
- await expect(page.getByText('Drag to rotate · Arrow keys',{exact:true})).toHaveCount(0);
- // The centered hero places the stage below the heading on shorter screens.
- // Scroll before raw pointer events, and verify the actual hit target.
- await page.locator('.hero-visual').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
- await expect.poll(()=>ticket.evaluate(el=>{const r=el.getBoundingClientRect();const x=r.left+r.width*.48,y=r.top+r.height*.5;return el.contains(document.elementFromPoint(x,y));})).toBe(true);
- const initial=await matrix(ticket);
- const b=await ticket.boundingBox();
- await page.mouse.move(b.x+b.width*.48,b.y+b.height*.5);
- await page.mouse.down();await page.mouse.move(b.x+b.width*.85,b.y+b.height*.7,{steps:12});
- await expect(ticket).toHaveClass(/is-dragging/);
- await expect(ticket).toHaveCSS('outline-style','none');
- await expect(reset).toBeVisible();
- const rbox=await reset.boundingBox(),vbox=await page.locator('.hero-visual').boundingBox();
- expect(rbox.y-vbox.y).toBeLessThan(65);
- await page.mouse.up();
- await expect(ticket).not.toHaveClass(/is-dragging/);
- await expect.poll(()=>matrix(ticket)).not.toBe(initial);
- await expect.poll(()=>matrix(ticket)).toMatch(/^matrix3d/);
- await page.getByRole('button',{name:'Reset view'}).click();
- await expect.poll(()=>matrix(ticket)).toBe(initial);
- await expect(reset).toBeHidden();
- await ticket.focus();await page.keyboard.press('ArrowRight');
- await expect.poll(()=>matrix(ticket)).not.toBe(initial);
- await page.keyboard.press('Home');
- await expect.poll(()=>matrix(ticket)).toBe(initial);
- await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
- await page.locator('[data-theme-toggle]').click();
- await expect(ticket).toBeVisible();
+ const hero=page.locator('.ta-hero-5e');
+ await expect(hero.getByRole('heading',{level:1})).toContainText('Less waiting.');
+ await expect(hero.getByRole('heading',{level:1})).toContainText('More living.');
+ await expect(hero.locator('p')).toHaveText('Your time belongs to you.');
+ await expect(hero.getByRole('link')).toHaveCount(1);
+ await expect(hero.locator('.ta-edge-stage')).toHaveAttribute('aria-hidden','true');
+ await expect(page.locator('[data-ticket-3d],.ta-stage-note,.hero-visual,script[src*="hero-ticket-3d"],link[href*="hero-ticket-3d"]')).toHaveCount(0);
+ await expect(hero.locator('.ta-edge-light')).toHaveCSS('animation-iteration-count','infinite');
+ await expect(hero.locator('.ta-edge-light')).toHaveCSS('animation-name','ta-edge-travel');
+ await hero.getByRole('link',{name:'See how it works'}).click();
+ await expect(page).toHaveURL(/#how-it-works$/);
+ await expect(page.locator('[data-journey-stage]')).toHaveCount(3);
  expect(errors).toEqual([]);
 });
-test('mobile touch rotation with reduced motion is immediate and page scroll remains available outside ticket',async({browser})=>{
- const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
- try{
-  const page=await context.newPage();await page.goto('/index.html');
-  const ticket=page.locator('[data-ticket-3d]');await ticket.scrollIntoViewIfNeeded();
-  await expect(ticket).toHaveCSS('animation-name','none');
-  await expect(ticket).toHaveCSS('touch-action','none');
-  await expect(page.locator('.hero-copy')).toHaveCSS('touch-action','auto');
-  const initial=await matrix(ticket),b=await ticket.boundingBox();
-  const cdp=await context.newCDPSession(page);
-  const x=Math.round(b.x+b.width*.45),y=Math.round(b.y+b.height*.5);
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+70,y:y+25}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await expect.poll(()=>matrix(ticket)).not.toBe(initial);
-  await page.getByRole('button',{name:'Reset view'}).click();
-  await expect.poll(()=>matrix(ticket)).toBe(initial);
-  await expect(page.getByRole('link',{name:'See how it works'})).toBeVisible();
- }finally{await context.close();}
-});
-test('ticket interaction is not loaded on other public pages',async({page})=>{
- await page.goto('/pricing.html');
- await expect(page.locator('script[src*="hero-ticket-3d"]')).toHaveCount(0);
- await expect(page.locator('[data-ticket-3d]')).toHaveCount(0);
-});
-
-test('large split hero stays compact and keeps the 3D ticket on the right',async({page})=>{
+test('hero fits desktop and narrow mobile viewports, with CTA beneath the edge',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
- for(const [width,height,split,maxHero,maxStage] of [[1440,900,true,600,470],[1280,720,true,600,470],[1024,768,true,620,470],[390,844,false,700,354]]){
+ for(const [width,height] of [[1440,900],[1280,720],[1024,768],[768,1024],[390,844],[320,568]]){
   await page.setViewportSize({width,height});await page.goto('/index.html');
-  const hero=page.locator('.ta-hero-stage'),stage=hero.locator('.hero-visual'),ticket=stage.locator('[data-ticket-3d]');
-  await expect(ticket).toHaveClass(/ticket-interactive/);
+  const hero=page.locator('.ta-hero-5e'),line=hero.locator('.ta-edge-line'),cta=hero.getByRole('link');
   await page.evaluate(()=>document.fonts.ready);
-  const a=await stage.boundingBox(),b=await ticket.boundingBox(),copy=await hero.locator('.hero-copy').boundingBox();
-  expect((await hero.boundingBox()).height).toBeLessThanOrEqual(maxHero);
-  expect(a.width).toBeLessThanOrEqual(maxStage+1);
-  const font=parseFloat(await hero.locator('h1').evaluate(el=>getComputedStyle(el).fontSize));
-  expect(font).toBeGreaterThanOrEqual(split?57:48);
-  if(split)expect(a.x).toBeGreaterThanOrEqual(copy.x+copy.width);
-  else expect(a.y).toBeGreaterThanOrEqual(copy.y+copy.height);
-  expect(b.y).toBeGreaterThan(a.y);expect(b.y+b.height).toBeLessThan(a.y+a.height);
-  await expect(hero.getByRole('link',{name:'See how it works'})).toBeVisible();
-  await expect(hero.getByRole('button',{name:'Reset view'})).toBeHidden();
+  const a=await line.boundingBox(),b=await cta.boundingBox(),c=await hero.locator('p').boundingBox();
+  expect(a.width).toBeGreaterThanOrEqual(width-2);
+  expect(c.y+c.height).toBeLessThan(a.y);
+  expect(b.y).toBeGreaterThan(a.y);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  await expect(hero.locator('.ta-edge-light')).toHaveCSS('animation-name','none');
+  await expect(hero.locator('h1')).toBeVisible();await expect(cta).toBeVisible();
  }
+});
+test('hero respects light and dark theme and keeps its link usable',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce',colorScheme:'light'});
+ await page.goto('/index.html');const hero=page.locator('.ta-hero-5e');
+ await expect(hero).toHaveCSS('background-color','rgb(247, 249, 252)');
+ await page.locator('[data-theme-toggle]').first().click();
+ await expect(hero).toHaveCSS('background-color','rgb(14, 24, 41)');
+ await expect(hero.locator('.ta-edge-light')).toHaveCSS('animation-name','none');
+ await expect(hero.getByRole('link')).toBeVisible();
+});
+test('new hero assets are not loaded on other public pages',async({page})=>{
+ await page.goto('/pricing.html');await expect(page.locator('link[href*="illuminated-hero"],.ta-hero-5e')).toHaveCount(0);
 });
