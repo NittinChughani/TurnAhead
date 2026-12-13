@@ -20,3 +20,26 @@
  .patient-print-scan,.patient-print-link{display:block;margin:1mm auto}.patient-print-link{font-size:9pt;color:#176ae7!important}
  .patient-print-note{margin:4mm 0 0;font-size:9pt;color:#4c5e73!important}
 }
+
+/* Patient-only notification control. Native modal stays out of the page flow. */
+body.tracking .patient-alert-toggle{position:relative;flex-shrink:0}
+body.tracking .patient-alert-toggle:hover{transform:translateY(-1px)}
+.patient-alert-indicator{display:none;position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#0d9e83;box-shadow:0 0 0 2px var(--paper)}
+.patient-alert-toggle.is-active .patient-alert-indicator{display:block}
+.patient-alert-dialog{position:fixed;inset:0;box-sizing:border-box;width:min(340px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 28px);margin:auto;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 24px 70px rgba(15,40,76,.22);overflow:auto}
+.patient-alert-dialog:not([open]){display:none}
+.patient-alert-dialog::backdrop{background:rgba(15,30,50,.27)}
+.patient-alert-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.patient-alert-head h2{font-size:20px;letter-spacing:-.6px;margin:0}
+.patient-alert-head p,.patient-alert-note{font-size:12px;line-height:1.5;color:var(--muted);margin:6px 0 0}
+.patient-alert-close{display:grid;place-items:center;border:1px solid var(--line);background:var(--paper-soft);color:var(--ink);border-radius:10px;width:36px;height:36px;flex:none;font-size:23px;line-height:1}
+.patient-alert-status{font-size:13px;line-height:1.55;padding:12px;background:var(--paper-soft);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.patient-alert-dialog .btn{min-height:44px;white-space:normal}
+.patient-alert-dialog .btn+ .btn:not([hidden]){margin-top:8px}
+.patient-alert-dialog [hidden]{display:none!important}
+.patient-alert-dialog .btn:disabled{opacity:.55;cursor:not-allowed}
+.patient-alert-note{margin-top:12px}
+.patient-alert-note a{text-decoration:underline;color:var(--ink)}
+body.tracking .track-aside{grid-template-columns:1fr}
+@media(min-width:760px){.patient-alert-dialog{inset:100px max(20px,calc((100vw - 1190px)/2 + 24px)) auto auto;margin:0}}
+@media print{.patient-alert-dialog{display:none!important}}
