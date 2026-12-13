@@ -20,3 +20,15 @@ test('pilot sender refuses missing origin, missing token, and expired code',asyn
  const expired={...env,VAPID_PRIVATE_KEY:'synthetic',PILOT_TEST_TOKEN:'A'.repeat(32),PILOT_TEST_EXPIRES:'1'};
  assert.equal((await devicePilot(request(headers),expired,{},null,async()=>{})).status,403);
 });
+
+test('pilot service worker uses a valid script response and uncached root registration',async()=>{
+ const worker=await devicePilot(get('/pilot-sw.js?v=2'),env,{},null,null);
+ assert.equal(worker.status,200);
+ assert.match(worker.headers.get('content-type'),/^application\/javascript/);
+ assert.equal(worker.headers.get('service-worker-allowed'),'/');
+ assert.match(worker.headers.get('cache-control'),/no-store/);
+ assert.equal(worker.headers.get('content-security-policy'),null);
+ const script=await worker.text();assert.match(script,/addEventListener\('push'/);
+ const client=await devicePilot(get('/pilot.js?v=2'),env,{},null,null);
+ const js=await client.text();assert.match(js,/updateViaCache:'none'/);assert.match(js,/Service worker download failed/);
+});
