@@ -19,7 +19,7 @@ setTimeout(()=>{if(!loader.hidden)$('track-loading-note').textContent='Still con
 const messages={waiting:'Your place updates as reception calls each patient.',called:"It's your turn. Please go to your service counter.",completed:'Your visit was marked completed. Thank you for coming.',skipped:'Reception marked this turn as missed. Please ask them for help.',syncing:'Checking the latest status with reception…',expired:'This ticket belongs to an earlier day. Please ask reception for a new one.'};
 function clearPrivateTicket(){clearPrintableTicket();currentTicket=null;currentQueue=null;stopQueue?.();stopQueue=null;subscribedQueueId=null;lastConfirmed=0;for(const id of ['track-code','track-patient','track-visit','track-queue','track-call-history'])$(id).textContent='';}
 function missingTicket(){missingConfirmed=true;clearPrivateTicket();for(const id of ['near-popup','feedback-popup','feedback-success','feedback-progress']){const node=$(id);if(node)node.hidden=true;}if($('feedback-note'))$('feedback-note').value='';fail('Ticket not found or no longer available. Ask reception for help.');}
-function fail(message){loader.hidden=true;$('track-error').textContent=message;$('track-error').hidden=false;$('track-content').hidden=true;}
+function fail(message){loader.hidden=true;refreshAlertControls();$('track-error').textContent=message;$('track-error').hidden=false;$('track-content').hidden=true;}
 function setSyncStatus(){
   const element=$('sync-state');
   const seconds=lastConfirmed?Math.floor((Date.now()-lastConfirmed)/1000):Infinity;
@@ -33,6 +33,7 @@ function applyTicket(ticket){
   missingConfirmed=false;
   if(!shouldApplyTicket(currentTicket,ticket)||ticket._fromCache&&currentTicket&&!currentTicket._fromCache&&ticket.changeId!==currentTicket.changeId)return;
   currentTicket=ticket;
+  refreshAlertControls();
   if(!ticket._fromCache)lastConfirmed=Date.now();
   if(subscribedQueueId!==ticket.queueId){
     stopQueue?.();subscribedQueueId=ticket.queueId;currentQueue=null;
@@ -60,6 +61,8 @@ function update(){
   const t=currentTicket,q=currentQueue;
   if(!t)return;
   const status=effectiveTicketStatus(t,q,dayKey());
+  if(['completed','expired'].includes(status)){backgroundAlerts=false;alerts=false;vibrationEnabled=false;persistent.setItem(alertKey,'0');}
+  refreshAlertControls();
   const doctorQueue=q&&t.doctorId&&q.lanes?.[t.doctorId]?doctorQueueSummary(q,t.doctorId):q;
   const waiting=status==='waiting',estimate=waiting&&doctorQueue?refinedWaitingEstimate(doctorQueue,t.number):null;
   const validWait=Boolean(waiting&&estimate);
@@ -117,7 +120,7 @@ function showNearTurn(ticket,status,ahead){
   session.setItem(key,'1');currentlyShown=kind;
   $('near-popup-title').textContent=tfn('alert'+kind.charAt(0).toUpperCase()+kind.slice(1));
   $('near-popup-text').textContent=tfn('alert'+kind.charAt(0).toUpperCase()+kind.slice(1)+'Text',kind==='called'?{counter:ticket.calledCounter||'reception'}:{n:kind==='next'?1:Math.max(2,ahead)});
-  nearModal.hidden=false;$('near-popup-close').focus({preventScroll:true});
+  closeAlertDialog(false);nearModal.hidden=false;$('near-popup-close').focus({preventScroll:true});
 }
 $('near-popup-close').addEventListener('click',()=>{nearModal.hidden=true;currentlyShown=null;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){
@@ -156,7 +159,7 @@ function renderFeedback(status){
   if(!hospitalId||status!=='completed'||document.visibilityState!=='visible'||feedbackSending||!feedbackModal.hidden||!feedbackSuccess.hidden)return;
   if(persistent.getItem(feedbackSeenKey)==='yes'||persistent.getItem(feedbackSubmittedKey)==='yes')return;
   // Completion takes priority over the near-turn alert.
-  nearModal.hidden=true;currentlyShown=null;
+  closeAlertDialog(false);nearModal.hidden=true;currentlyShown=null;
   feedbackModal.hidden=false;
   $('feedback-state').textContent='';
   feedbackModal.querySelector('input[name=rating]')?.focus({preventScroll:true});
@@ -191,9 +194,45 @@ $('feedback-form').addEventListener('submit',async e=>{
   }
 });
 bindLanguage();
-$('disable-push').hidden=!pushConfigured();
-$('enable-alerts').addEventListener('click',async()=>{
- const button=$('enable-alerts');button.disabled=true;button.textContent='Enabling alerts…';$('alert-state').textContent='Checking notification permission and registration…';
+const alertDialog=$('patient-alert-dialog'),alertToggle=$('patient-alert-toggle'),enableAlert=$('enable-alerts'),disableAlert=$('disable-push'),alertState=$('alert-state');
+const alertKey='ta-alert-enabled:'+hospitalId+':'+ticketId;
+let alertBusy=false,returnAlertFocus=true;
+function alertEligible(){return Boolean(currentTicket&&!missingConfirmed&&currentTicket.status==='waiting'&&currentTicket.dayKey===dayKey());}
+function alertAvailable(){return Boolean(currentTicket&&!missingConfirmed&&currentTicket.dayKey===dayKey()&&!['completed','expired'].includes(currentTicket.status));}
+function refreshAlertControls(){
+ const available=alertAvailable(),active=available&&(backgroundAlerts||alerts||vibrationEnabled);
+ enableAlert.disabled=alertBusy||!alertEligible();
+ disableAlert.hidden=!pushConfigured()&&!active;
+ disableAlert.disabled=alertBusy||!available;
+ alertToggle.classList.toggle('is-active',active);
+ alertToggle.setAttribute('aria-label',active?'Notification settings, alerts enabled on this device':'Notification settings');
+}
+function closeAlertDialog(restoreFocus=true){
+ if(!alertDialog.open)return;
+ returnAlertFocus=restoreFocus;
+ alertDialog.close();
+}
+alertToggle.addEventListener('click',()=>{
+ if(alertDialog.open){closeAlertDialog();return;}
+ refreshAlertControls();
+ if(!alertBusy){
+  if(!alertAvailable())alertState.textContent='Alerts can be enabled for an active waiting ticket.';
+  else if(!backgroundAlerts&&!alerts&&!vibrationEnabled)alertState.textContent=pushAvailability()||'Enable optional lock-screen alerts for this ticket.';
+ }
+ returnAlertFocus=true;alertToggle.setAttribute('aria-expanded','true');alertDialog.showModal();
+});
+$('patient-alert-close').addEventListener('click',()=>closeAlertDialog());
+alertDialog.addEventListener('click',e=>{if(e.target===alertDialog){const r=alertDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeAlertDialog();}});
+alertDialog.addEventListener('close',()=>{alertToggle.setAttribute('aria-expanded','false');if(returnAlertFocus)alertToggle.focus({preventScroll:true});});
+if(ticketId&&hospitalId&&'Notification'in window&&Notification.permission==='granted'&&Number(persistent.getItem(alertKey))>Date.now()){
+ // Remember the previous confirmed enrollment on this device, without a network call.
+ // It is not a new server confirmation; the user may re-enable to refresh registration.
+ backgroundAlerts=true;alerts=true;alertState.textContent='Background alerts were previously enabled on this device. Re-enable to refresh registration.';
+}
+refreshAlertControls();
+enableAlert.addEventListener('click',async()=>{
+ if(alertBusy||!alertEligible())return;
+ alertBusy=true;enableAlert.textContent='Enabling alerts…';alertState.textContent='Checking notification permission and registration…';refreshAlertControls();
  try{
   vibrationEnabled=typeof navigator.vibrate==='function';
   if(vibrationEnabled){try{navigator.vibrate(40);}catch{vibrationEnabled=false;}}
@@ -201,18 +240,18 @@ $('enable-alerts').addEventListener('click',async()=>{
   if('Notification'in window&&window.isSecureContext){try{alerts=(await Notification.requestPermission())==='granted';}catch{alerts=false;}}
   let pushNote=unavailable||'Keep this page open for live alerts.';
   if(alerts&&hospitalId&&!unavailable){
-   try{const push=await registerTurnPush(hospitalId,ticketId);backgroundAlerts=push.enabled;pushNote=push.reason;}
-   catch(error){backgroundAlerts=false;const message=String(error?.message||'');pushNote=/^HTTP \d{3}: /.test(message)?message.slice(10)+' Live tracking still works.':'Background alerts unavailable. Live tracking still works.';}
+   try{const push=await registerTurnPush(hospitalId,ticketId);backgroundAlerts=push.enabled;pushNote=push.reason;if(push.enabled)persistent.setItem(alertKey,String(Date.now()+30*60*60*1000));}
+   catch(error){backgroundAlerts=false;const message=String(error?.message||'');pushNote=/^HTTP \\d{3}: /.test(message)?message.slice(10):'Background alerts unavailable. Live tracking still works.';}
   }
-  $('alert-state').textContent=[alerts?'Browser alerts enabled':'Browser alerts unavailable',vibrationEnabled?'Vibration supported':'Vibration not supported',pushNote].join(' · ');
-  button.textContent=backgroundAlerts?'Background alerts enabled ✓':'Enable turn alerts & vibration ↗';
- }finally{button.disabled=false;}
+  alertState.textContent=backgroundAlerts?pushNote:[alerts?'Browser alerts enabled':'Browser alerts unavailable',vibrationEnabled?'Vibration supported':'Vibration not supported',pushNote].join(' · ');
+ }finally{alertBusy=false;enableAlert.textContent=backgroundAlerts?'Refresh alert registration':'Enable turn alerts';refreshAlertControls();}
 });
-$('disable-push').addEventListener('click',async()=>{
- const button=$('disable-push');button.disabled=true;
- try{await disableTurnPush(hospitalId,ticketId);backgroundAlerts=false;alerts=false;$('alert-state').textContent='Background alerts disabled for this ticket. Live tracking remains available.';$('enable-alerts').textContent='Enable turn alerts & vibration ↗';}
- catch{$('alert-state').textContent='Could not confirm removal. Try again or revoke notification permission in your browser.';}
- finally{button.disabled=false;}
+disableAlert.addEventListener('click',async()=>{
+ if(alertBusy||!alertAvailable())return;
+ alertBusy=true;refreshAlertControls();
+ try{await disableTurnPush(hospitalId,ticketId);backgroundAlerts=false;alerts=false;vibrationEnabled=false;persistent.setItem(alertKey,'0');alertState.textContent='Alerts disabled for this ticket. Live tracking remains available.';enableAlert.textContent='Enable turn alerts';}
+ catch{alertState.textContent='Could not confirm removal. Try again or revoke notification permission in your browser.';}
+ finally{alertBusy=false;refreshAlertControls();}
 });
 if(!configured)fail('This website is not connected to Firebase yet. Please contact reception.');
 else if(ticketId&&!hospitalId&&/^[A-Za-z0-9]{20}$/.test(ticketId)){
