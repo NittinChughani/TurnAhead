@@ -7,11 +7,7 @@
     "fetch_redirect_error"
   ],
   "vars": {
-    "ENABLED": "false",
-    "SITE_ROOT": "https://example.invalid/TurnAhead/",
-    "FIREBASE_PROJECT": "replace-with-staging-project",
     "VAPID_SUBJECT": "https://nittinchughani.github.io/TurnAhead/",
-    "PILOT_TEST_ENABLED": "true",
     "PILOT_ORIGIN": "https://turnahead-notifications-staging.turnahead.workers.dev",
     "QUEUE_TEST_ONLY": "true"
   },
@@ -44,5 +40,6 @@
     "enabled": false
   },
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "keep_vars": true
 }
