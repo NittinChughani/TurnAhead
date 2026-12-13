@@ -46,7 +46,7 @@ test('public deployment remains disabled and queue signals never await delivery'
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  assert.match(read('public/push-config.js'),/enabled:false/);
  assert.match(read('notifications/wrangler.example.jsonc'),/"ENABLED": "false"/);
- assert.match(read('public/desk.js'),/signalQueueChange\(auth.currentUser,hid,id\)/);
+ assert.match(read('public/desk.js'),/signalQueueChange\(auth.currentUser,hid,id,reportPushTest\)/);
  assert.doesNotMatch(read('public/desk.js'),/await signalQueueChange/);
  assert.doesNotMatch(read('notifications/worker.js'),/patientName|doctorName/);
 });

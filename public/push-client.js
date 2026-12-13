@@ -1,6 +1,7 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-2';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-3';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
-export const pushConfigured=()=>(config.enabled===true||(config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1'))&&!!config.endpoint&&!!config.vapidPublicKey;
+export const pushTestMode=()=>config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1';
+export const pushConfigured=()=>(config.enabled===true||pushTestMode())&&!!config.endpoint&&!!config.vapidPublicKey;
 export function pushAvailability(){
  if(!pushConfigured())return 'Lock-screen alerts are not yet configured. Keep the queue page open for live alerts.';
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -13,8 +14,12 @@ async function api(path,body,token){
  const url=new URL(config.endpoint);
  if(url.protocol!=='https:'||url.username||url.password)throw Error('Notification service unavailable.');
  const response=await fetch(new URL(path,url),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
- if(!response.ok)throw Error('Notification service did not confirm the request.');
- const data=await response.json();if(data.ok!==true)throw Error('Notification request was not confirmed.');
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||data?.ok!==true){
+  const safeMessages=['Access denied.','Sign in required.','Invalid queue.','Hospital not included in the test.','Notification pilot is disabled.','Queue verification unavailable.','Please try again later.','Origin not allowed.','Notification service unavailable.'];
+  throw Error('HTTP '+response.status+(safeMessages.includes(data?.message)?': '+data.message:' — notification request not confirmed.'));
+ }
+ return data;
 }
 async function worker(){await navigator.serviceWorker.register('./sw.js',{scope:'./'});return navigator.serviceWorker.ready;}
 export async function registerTurnPush(hospitalId,ticketId){
@@ -33,8 +38,21 @@ export async function disableTurnPush(hospitalId,ticketId){
  if(subscription)await api('/unsubscribe',{hospital:hospitalId,ticket:ticketId,endpoint:subscription.endpoint});
  // One browser subscription may serve several tickets. Do not revoke other tickets.
 }
-export function signalQueueChange(user,hospital,queue){
- if(!pushConfigured()||!user||!validId(hospital)||!(validId(queue)||queue==='general-opd'))return;
- // Intentionally detached from queue mutations. No patient details or client-selected notification text.
- void user.getIdToken().then(token=>api('/signal',{hospital,queue},token)).catch(()=>{});
+export function signalQueueChange(user,hospital,queue,onResult){
+ if(!pushConfigured()||!user||!validId(hospital)||!(validId(queue)||queue==='general-opd')){
+  if(pushTestMode())onResult?.('Signal not sent: check staff sign-in and selected queue.');
+  return Promise.resolve(null);
+ }
+ // Intentionally detached from queue mutations. Report only fixed diagnostic messages in test mode.
+ const report=pushTestMode()&&typeof onResult==='function'?onResult:()=>{};
+ report('Checking notification delivery…');
+ return Promise.resolve().then(()=>user.getIdToken()).then(token=>api('/signal',{hospital,queue},token)).then(data=>{
+  const d=data.diagnostics;
+  report(d?'Signal accepted · subscriptions '+d.checked+' · milestones '+d.milestones+' · provider '+(d.providerStatus??'no new send')+' · failures '+d.failures:'Signal accepted.');
+  return data;
+ }).catch(error=>{
+  const message=String(error?.message||'');
+  report(/^HTTP \d{3}(?:[: —])/.test(message)?message:'Signal failed before a response. Check connection and staff sign-in.');
+  return null;
+ });
 }

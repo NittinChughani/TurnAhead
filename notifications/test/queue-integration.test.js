@@ -62,7 +62,7 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
   assert.equal((await request('/signal',{hospital:'X'.repeat(20),queue:Q},token)).status,403);
   assert.equal((await signal()).status,202);assert.equal(sends,0);
   queue.lanes[D].waitingNumbers=[2,3,4];
-  assert.equal((await signal()).status,202);assert.equal(sends,1);
+  const nearResult=await signal();assert.equal(nearResult.status,202);assert.deepEqual((await nearResult.json()).diagnostics,{checked:1,milestones:1,providerStatus:201,failures:0});assert.equal(sends,1);
   await signal();assert.equal(sends,1);
   assert.equal((await subscribe()).status,200);await signal();assert.equal(sends,1);
   ticket.status='called';await signal();await signal();assert.equal(sends,2);
