@@ -50,7 +50,7 @@ test('patient record PDF rows include receptionist, both counters and attendance
 });
 test('push notification capabilities are accurately gated behind optional server setup',()=>{
  const client=file('public/push-client.js'),server=file('functions/index.js'),sw=file('public/push-sw.js');
- assert.match(client,/vapidPublicKey/);assert.match(client,/appCheckSiteKey/);
+ assert.match(client,/vapidPublicKey/);assert.match(client,/pushConfigured/);assert.match(client,/pushManager.subscribe/);assert.match(file('public/push-config.js'),/enabled:false/);
  assert.match(client,/display-mode: standalone/);
  assert.match(server,/enforceAppCheck:true/);assert.match(server,/before.status==='called'/);
  assert.match(server,/after.status!=='called'/);assert.match(server,/pushSubscriptions/);
