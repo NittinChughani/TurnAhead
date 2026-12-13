@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import {preparePush,deliverPush} from './sender.js';
 import {validSubscription} from './policy.js';
 const HEADERS={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; img-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"};
 const response=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{...HEADERS,'Content-Type':'application/json'}});
@@ -61,9 +61,11 @@ export async function devicePilot(request,env,ctx,readBody,rateLimit){
   let status=0;
   try{
    await new Promise(resolve=>setTimeout(resolve,10000));
-   const details=webpush.generateRequestDetails(subscription,JSON.stringify({kind:'pilot-called'}),{TTL:120,urgency:'high',vapidDetails:{subject:env.VAPID_SUBJECT,publicKey:env.VAPID_PUBLIC_KEY,privateKey:env.VAPID_PRIVATE_KEY}});
-   const result=await fetch(details.endpoint,{method:details.method,headers:details.headers,body:details.body,redirect:'error'});status=result.status;
-  }catch{status=-1;}
+   status=-2; // Encryption/signing failure unless payload generation completes.
+   const prepared=await preparePush(env,subscription,{kind:'pilot-called'});
+   status=-3; // Network/fetch failure unless push provider responds.
+   const result=await deliverPush(subscription,prepared);status=result.status;
+  }catch{/* Keep the stage code; do not retain keys, device endpoints or exception text. */}
   await env.DB.prepare('UPDATE pilot_attempts SET last_status=? WHERE id=?').bind(status,id).run();
  })());
  return response({ok:true},202);
