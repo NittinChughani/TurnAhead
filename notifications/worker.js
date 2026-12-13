@@ -72,12 +72,12 @@ async function unsubscribe(env,b){
  await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(id).run();return {ok:true};
 }
 async function send(env,row,event){
- if(!safeEndpoint(row.endpoint))return;
+ if(!safeEndpoint(row.endpoint))return null;
  const col={near:'near_phase',called:'called_phase',recall:'recall_phase'}[event.kind];
- if(!col)return;
+ if(!col)return null;
  // Claim before sending to prevent concurrent reception counters creating duplicate alerts.
  const claim=await env.DB.prepare('UPDATE subscriptions SET '+col+'=? WHERE id=? AND '+col+'<? AND expires>?').bind(event.phase,row.id,event.phase,Date.now()).run();
- if(!claim.meta.changes)return;
+ if(!claim.meta.changes)return null;
  const [title,message]=notificationText[event.kind];
  const subscription={endpoint:row.endpoint,keys:{p256dh:row.p256dh,auth:row.auth}};
  let status=-2;
@@ -90,12 +90,14 @@ async function send(env,row,event){
   if(env.QUEUE_TEST_ONLY==='true')await env.DB.prepare('INSERT INTO queue_test_results(kind,phase,last_status) VALUES (?,?,?) ON CONFLICT(kind,phase) DO UPDATE SET last_status=excluded.last_status').bind(event.kind,event.phase,status).run();
  }
  // Do not automatically resend uncertain deliveries or stale turn alerts.
+ return status;
 }
 async function reconcile(env,hospital){
  const rows=(await env.DB.prepare('SELECT * FROM subscriptions WHERE hospital=? AND expires>? LIMIT ?').bind(hospital,Date.now(),CAP).all()).results;
- const queueCache=new Map();
+ const queueCache=new Map(),diagnostics={checked:0,milestones:0,providerStatus:null,failures:0};
  for(const row of rows){
   if(!queueTestAllowed(env,hospital,row.ticket))continue;
+  diagnostics.checked++;
   try{
    const t=await readTicket(env,hospital,row.ticket);
    let q=null;
@@ -105,9 +107,10 @@ async function reconcile(env,hospital){
    }
    const event=milestone(t,q,row);
    if(event?.remove){await env.DB.prepare('DELETE FROM subscriptions WHERE id=?').bind(row.id).run();continue;}
-   if(event)await send(env,row,event);
-  }catch{/* Optional delivery must not expose ticket identifiers or interrupt reception. */}
+   if(event){diagnostics.milestones++;const status=await send(env,row,event);if(status!==null)diagnostics.providerStatus=status;}
+  }catch{diagnostics.failures++;/* Never expose ticket identifiers or raw errors. */}
  }
+ return diagnostics;
 }
 export default {
  async fetch(request,env,ctx){
@@ -133,6 +136,7 @@ export default {
     // email verification and active membership using the existing rules.
     const control=await readDoc(env,'hospitals/'+b.hospital+'/controls/'+b.queue,['activeId'],token);
     if(!control)fail(403,'Access denied.');
+    if(env.QUEUE_TEST_ONLY==='true'){const diagnostics=await reconcile(env,b.hospital);return json(env,request,{ok:true,diagnostics},202);}
     ctx.waitUntil(reconcile(env,b.hospital));
     return json(env,request,{ok:true},202);
    }
