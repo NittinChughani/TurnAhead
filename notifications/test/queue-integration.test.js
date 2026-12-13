@@ -112,6 +112,16 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
   sql.prepare('UPDATE subscriptions SET expires=? WHERE ticket=?').run(Date.now()-1,otherTicket);
   const cleanup=[];beforeReads=reads;await worker.scheduled({},live,{waitUntil:p=>cleanup.push(p)});await Promise.all(cleanup);
   assert.equal(reads,beforeReads);assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,0);
+  // Worst-case capacity: each device belongs to a different ticket, with concurrent registration at the boundary.
+  const ids=Array.from({length:CAP+1},(_,i)=>String(i+10).padStart(20,'Z'));
+  for(const id of ids)extraTickets.set(id,{...ticket,status:'waiting',queueId:Q,recallCount:0,number:4});
+  const capacityResults=await Promise.all(ids.map((id,i)=>register(id,100+i)));
+  assert.equal(capacityResults.filter(r=>r.status===200).length,CAP);assert.equal(capacityResults.filter(r=>r.status===429).length,1);
+  beforeReads=reads;beforeSends=sends;await liveSignal(Q);
+  assert.equal(reads-beforeReads,CAP+2);assert.equal(sends-beforeSends,CAP);
+  for(const id of ids)extraTickets.get(id).status='completed';
+  beforeReads=reads;await liveSignal(Q);assert.equal(reads-beforeReads,CAP+1);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,0);
   sql.prepare('UPDATE notification_read_budget SET reserved=?').run(DAILY_READ_BUDGET);
   beforeReads=reads;assert.equal((await register(T,30)).status,429);assert.equal((await liveSignal(Q)).status,429);assert.equal(reads,beforeReads);
 
