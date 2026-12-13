@@ -55,7 +55,7 @@ async function subscribe(env,b){
  if(!validId(b.hospital)||!validId(b.ticket)||!validSubscription(b.subscription))fail(400,'Invalid ticket or subscription.');
  if(!queueTestAllowed(env,b.hospital,b.ticket))fail(403,'Ticket not included in the test.');
  const t=await readTicket(env,b.hospital,b.ticket);
- if(!t||t.dayKey!==dayKey()||t.status!=='waiting')fail(409,'Only an active waiting ticket may enable background alerts.');
+ if(!t||t.dayKey!==dayKey()||!['waiting','skipped'].includes(t.status))fail(409,'Only an active waiting or missed ticket may enable background alerts.');
  const s=b.subscription,id=await hash(b.hospital,b.ticket,s.endpoint),now=Date.now();
  // Atomic insert with a hard, explicit pilot cap per hospital. Renewal preserves deduplication state.
  const result=await env.DB.prepare(`INSERT INTO subscriptions(id,hospital,ticket,endpoint,p256dh,auth,expires,recall_phase)

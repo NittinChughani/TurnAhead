@@ -67,6 +67,7 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
   assert.equal((await subscribe()).status,200);await signal();assert.equal(sends,1);
   ticket.status='called';await signal();await signal();assert.equal(sends,2);
   ticket.status='skipped';await signal();assert.equal(sends,2);
+  assert.equal((await subscribe()).status,200);assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,1);await signal();assert.equal(sends,2);
   ticket.status='waiting';ticket.recallCount=1;
   queue.lanes[D].waitingNumbers=[4];await signal();assert.equal(sends,3);
   await signal();assert.equal(sends,4);await signal();assert.equal(sends,4);
@@ -77,5 +78,10 @@ test('restricted queue integration: auth, subscription, real SQL claims, near/ca
   ticket.status='waiting';ticket.recallCount=2;await subscribe();providerStatus=410;ticket.status='called';await signal();
   assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,0);
   assert.equal(results().find(x=>x.kind==='called'&&x.phase===2).last_status,410);
+  providerStatus=201;ticket.status='skipped';ticket.recallCount=3;
+  assert.equal((await subscribe()).status,200);await signal();assert.equal(sends,6);
+  ticket.status='waiting';ticket.recallCount=4;await signal();assert.equal(sends,7);
+  assert.equal(results().find(x=>x.kind==='recall'&&x.phase===4).last_status,201);
+  ticket.dayKey='2000-01-01';assert.equal((await subscribe()).status,409);await signal();assert.equal(sql.prepare('SELECT count(*) AS n FROM subscriptions').get().n,0);
  }finally{globalThis.fetch=original;sql.close();}
 });

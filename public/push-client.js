@@ -1,4 +1,4 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-4';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-5';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
 export const pushTestMode=()=>config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1';
 export const pushConfigured=()=>(config.enabled===true||pushTestMode())&&!!config.endpoint&&!!config.vapidPublicKey;
@@ -16,7 +16,7 @@ async function api(path,body,token){
  const response=await fetch(new URL(path,url),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
  const data=await response.json().catch(()=>null);
  if(!response.ok||data?.ok!==true){
-  const safeMessages=['Access denied.','Sign in required.','Invalid queue.','Hospital not included in the test.','Notification pilot is disabled.','Queue verification unavailable.','Please try again later.','Origin not allowed.','Notification service unavailable.'];
+  const safeMessages=['Access denied.','Sign in required.','Invalid queue.','Hospital not included in the test.','Notification pilot is disabled.','Queue verification unavailable.','Please try again later.','Origin not allowed.','Notification service unavailable.','Only an active waiting or missed ticket may enable background alerts.','Ticket not included in the test.','The notification pilot is full. Live tracking still works.'];
   throw Error('HTTP '+response.status+(safeMessages.includes(data?.message)?': '+data.message:' — notification request not confirmed.'));
  }
  return data;
