@@ -1,4 +1,4 @@
-import {turnaheadPushConfig as config} from './push-config.js?v=web-push-6';
+import {turnaheadPushConfig as config} from './push-config.js?v=web-push-7';
 const validId=s=>typeof s==='string'&&/^[A-Za-z0-9]{20}$/.test(s);
 export const pushTestMode=()=>config.pilotEnabled===true&&new URLSearchParams(globalThis.location?.search||'').get('notificationTest')==='1';
 export const pushConfigured=()=>(config.enabled===true||pushTestMode())&&!!config.endpoint&&!!config.vapidPublicKey;
@@ -16,7 +16,7 @@ async function api(path,body,token){
  const response=await fetch(new URL(path,url),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
  const data=await response.json().catch(()=>null);
  if(!response.ok||data?.ok!==true){
-  const safeMessages=['Access denied.','Sign in required.','Invalid queue.','Hospital not included in the test.','Notification pilot is disabled.','Queue verification unavailable.','Please try again later.','Origin not allowed.','Notification service unavailable.'];
+  const safeMessages=['Access denied.','Sign in required.','Invalid queue.','Hospital not included in the test.','Notification pilot is disabled.','Queue verification unavailable.','Please try again later.','Origin not allowed.','Notification service unavailable.','Daily notification capacity reached. Live tracking still works.','The notification capacity for this hospital is full. Live tracking still works.'];
   throw Error('HTTP '+response.status+(safeMessages.includes(data?.message)?': '+data.message:' — notification request not confirmed.'));
  }
  return data;
@@ -38,7 +38,7 @@ export async function disableTurnPush(hospitalId,ticketId){
  if(subscription)await api('/unsubscribe',{hospital:hospitalId,ticket:ticketId,endpoint:subscription.endpoint});
  // One browser subscription may serve several tickets. Do not revoke other tickets.
 }
-export function signalQueueChange(user,hospital,queue,onResult){
+export function signalQueueChange(user,hospital,queue,onResult,ticketHint){
  if(!pushConfigured()||!user||!validId(hospital)||!(validId(queue)||queue==='general-opd')){
   if(pushTestMode())onResult?.('Signal not sent: check staff sign-in and selected queue.');
   return Promise.resolve(null);
@@ -46,7 +46,7 @@ export function signalQueueChange(user,hospital,queue,onResult){
  // Intentionally detached from queue mutations. Report only fixed diagnostic messages in test mode.
  const report=pushTestMode()&&typeof onResult==='function'?onResult:()=>{};
  report('Checking notification delivery…');
- return Promise.resolve().then(()=>user.getIdToken()).then(token=>api('/signal',{hospital,queue},token)).then(data=>{
+ return Promise.resolve().then(()=>user.getIdToken()).then(token=>api('/signal',{hospital,queue,...(validId(ticketHint)?{ticketHint}:{})},token)).then(data=>{
   const d=data.diagnostics;
   report(d?'Signal accepted · subscriptions '+d.checked+' · milestones '+d.milestones+' · provider '+(d.providerStatus??'no new send')+' · failures '+d.failures:'Signal accepted.');
   return data;
