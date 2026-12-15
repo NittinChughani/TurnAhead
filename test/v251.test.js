@@ -43,18 +43,21 @@ test('private staff name in archived records comes from authorized hospital memb
   assert.match(admin,/staffGreeting\(member\)/);
   assert.match(admin,/\['Called from counter',t\.calledCounter/);
 });
-test('README screenshots are dark-mode browser renders and complete WebP files',()=>{
-  const readme=file('README.md'),script=file('scripts/render_previews.py');
-  for(const name of ['preview-home','preview-patient','preview-reception','preview-public-board','preview-doctors','preview-records','preview-record-detail']){
-    const data=readFileSync(new URL('../docs/assets/'+name+'.webp',import.meta.url));
-    assert.equal(data.toString('ascii',0,4),'RIFF');
-    assert.equal(data.toString('ascii',8,12),'WEBP');
-    assert.ok(data.length>7000);
+test('README references current dark-mode browser renders and complete JPEG files',()=>{
+  const readme=file('README.md'),script=file('browser/exhibition.spec.cjs');
+  const expected=['preview-home-current','preview-patient-current','preview-notifications-current','preview-reception-current','preview-board-current','preview-records-current'];
+  const refs=[...readme.matchAll(/<img\b[^>]*\bsrc="docs\/assets\/(preview-[^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(refs.slice().sort(),expected.map(n=>n+'.jpg').sort());
+  for(const name of expected){
+    const data=readFileSync(new URL('../docs/assets/'+name+'.jpg',import.meta.url));
+    assert.equal(data.readUInt16BE(0),0xffd8,name+' JPEG start');
+    assert.equal(data.readUInt16BE(data.length-2),0xffd9,name+' JPEG end');
+    assert.ok(data.length>7000,name+' must contain a substantial image');
+    assert.ok(script.includes("capture('"+name+"'"),name+' must be captured by browser test');
   }
-  assert.match(script,/soup\.html\['data-theme'\]='dark'/);
-  assert.match(script,/pw\.chromium\.launch/);
-  assert.match(script,/locator\.screenshot/);
-  assert.match(readme,/docs\/assets\/preview-record-detail\.webp/);
+  assert.match(script,/colorScheme:'dark'/);
+  assert.match(script,/locator\.screenshot\(/);
+  assert.match(readme,/synthetic hospital, staff and patient fixtures/);
 });
 test('patient visit details remain separate from staff-only audit history',()=>{
   const rules=file('firestore.rules');
