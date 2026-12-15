@@ -1,4 +1,4 @@
-# TurnAhead v2.5.2 · Security and patient-data privacy
+# TurnAhead · Security and patient-data privacy
 
 TurnAhead is a **queue-management pilot**, not an electronic health record, medical identity-verification tool, or certified hospital platform. Public use with real patient names requires a privacy/security review and a lawful organizational basis for data collection.
 
@@ -6,8 +6,8 @@ TurnAhead is a **queue-management pilot**, not an electronic health record, medi
 
 - Profile photos are **self-managed only**. Accepted file types are JPG/PNG/WebP; the client center-crops, downscales and removes EXIF metadata by rendering into Canvas. The resulting small raster data URL lives in the **private Firebase membership document**, not a public Cloud Storage object or user-controlled URL. Firestore rules restrict changes to `profilePhoto` and `updatedAt` for the authenticated, verified active member; roles and names are not self-editable. The hospital owner can read staff memberships and see photos in the authorized staff list. Photos are not embedded in patient QR tickets.
 - The browser creates patient PDFs on **explicit administrator action** using a client-only PDF library. No patient records are sent to a third-party conversion service; JavaScript may retrieve the PDF-generation code from a public CDN. Protect downloaded files with hospital policy. The current default PDF font best supports Latin-script names; Unicode/localized PDF fonts need additional verification before multilingual deployment.
-- Patient background push is **not active** on the default zero-budget website. Optional server code requires Firebase Cloud Functions (Blaze billing), Cloud Messaging and App Check. The locked-screen message contains only ticket code, not patient name/doctor/room. Notifications are permission-dependent, non-guaranteed and particularly constrained on iOS. The optional code must be independently security-tested before deployment; see [push setup](docs/PUSH-NOTIFICATIONS.md).
-- The included optional push sender stores device push tokens in a server-only Firestore subcollection; client rules deny those reads/writes. Never place an FCM server key or service-account secret in GitHub Pages JavaScript.
+- Optional background Web Push is active in the public preview. Cloudflare Worker signals require staff authorization and are reconciled against masked Firestore fields. Lock-screen messages contain generic text, not patient names, doctor names or medical details; the encrypted payload contains the private ticket link. Delivery is best effort and iOS requires a compatible Home Screen web app.
+- Push subscriptions, device endpoints and encryption keys are held in private D1 with a 12-device cap per hospital, daily direct-read reservation limit and hourly expiry cleanup. Keep VAPID private keys in Worker secrets, never GitHub Pages JavaScript. See [current push setup](docs/PUSH-NOTIFICATIONS.md). The legacy Firebase Functions sender is inactive.
 - Test profile-photo access (self/owner/other staff/other hospital) and patient PDF access as part of the Firebase Rules Emulator validation. Code-level unit tests and screenshot previews do **not** replace security testing with Firebase.
 
 ## Changes requiring v2.5 security validation
@@ -36,7 +36,7 @@ TurnAhead is a **queue-management pilot**, not an electronic health record, medi
 - Do not enter diagnoses, national ID numbers, contact information, treatments, medications or other medical records. The app does not verify patient identity.
 - `Completed` represents reception marking an encounter served/attended; `Skipped` represents reception marking it missed. These are operational actions, not independent proof of medical attendance.
 - Dated archive records are written when tickets are issued and updated when the ticket is called, completed or skipped. A separate midnight cron job is **not** needed. Old v2.2 records are not backfilled automatically.
-- **Automatic deletion is not implemented.** Data remains in Firestore until removed by an authorized organization/operator procedure. Agree on retention and deletion policies before collecting real patient names.
+- **Automatic patient-record deletion is not enabled.** Firestore records require the authorized retention/operator procedure; the separate D1 push subscription store has hourly expiry cleanup. Agree on retention and deletion policies before collecting real patient names.
 
 ## Doctor directory and room data
 
@@ -58,7 +58,7 @@ TurnAhead is a **queue-management pilot**, not an electronic health record, medi
 ## Limits
 
 - Firebase latency and sign-in time depend on connectivity and service health. No exact 1.5-second or 3-second upper bound can be promised; the UI shows progress while authorization is pending.
-- Browser-only hospital software cannot run reliable server-side jobs while every browser is closed. Archive writes are transactional; midnight ticket rollover occurs upon the next authorized queue activity.
+- Core queue changes depend on authorized reception activity; the notification Worker provides best-effort background delivery and scheduled subscription cleanup. Archive writes are transactional; midnight ticket rollover occurs upon the next authorized queue activity.
 - A patient's name on a bearer QR URL is a privacy tradeoff. For deployment in a real hospital, consider a **separate, authenticated or expiring patient-view token** and stronger data minimization rather than treating the current pilot as production-ready.
 - The Firestore rules have not been independently audited. Security tests and policy/compliance evaluation remain required.
 
