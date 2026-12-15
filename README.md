@@ -8,7 +8,7 @@
 
 ### Your turn. Without the wait.
 
-**A smarter walk-in queue for hospitals and clinics.** A printed QR ticket, a clear place in line, and live updates from reception. No patient account or app installation.
+**A smarter walk-in queue for hospitals and clinics.** A printed QR ticket, a clear place in line, and live updates from reception. No patient account or app installation for live tracking.
 
 [![Version](https://img.shields.io/badge/Version-4.x-0D8478?style=for-the-badge)](docs/SETUP-GITHUB-PAGES-FIREBASE.md)
 [![Tests](https://img.shields.io/badge/Tests-unit%20and%20emulator-182D4C?style=for-the-badge)](test/)
@@ -74,9 +74,9 @@ The administrator and each authorized receptionist/supervisor can upload, replac
 
 The administrator's **Patient history → Details** dialog includes **Download PDF**. The file is generated in the browser, includes visit status, timestamps, issuing staff/counter, calling staff/counter, doctor and room, and should be handled as confidential hospital data. There is no export control for reception staff.
 
-### Notifications: in-page now, background optional (v2.0–v2.5.2)
+### Optional lock-screen notifications
 
-Patients can opt in to **active-page browser notifications** on supported browsers. Background/lock-screen notifications require a separately deployed protected Firebase Cloud Messaging sender and a compatible browser. This backend is included as **disabled-by-default optional source code**, not a deployed service. iPhone push requires adding the website to the Home Screen and granting permission; delivery cannot be guaranteed under every device condition. See [push-notification deployment and limitations](docs/PUSH-NOTIFICATIONS.md).
+Patients can enable optional alerts from the bell beside the theme switcher on their normal QR tracking page. Cloudflare Workers and D1 provide encrypted Web Push for **almost your turn**, **it's your turn**, and **you've been recalled**. The current public preview is opt-in, with a 12-active-device cap per hospital and a 5,000 direct-read daily reservation budget. Completion removes detected subscriptions; remaining expired subscriptions are cleaned hourly. No Firebase Blaze upgrade is required by this architecture. iPhone/iPad Web Push requires a compatible Home Screen web app; installed-app ticket navigation still needs physical validation. Delivery is best effort. See [notification setup and limitations](docs/PUSH-NOTIFICATIONS.md).
 
 ## 03 · The public waiting-room board (v2.0–v2.5)
 
@@ -116,7 +116,7 @@ Staff can create/update archived records as part of ticket transactions but **ca
 - **Immediate loading feedback:** no artificial authentication delay, and a visible animated queue loader while connecting.
 - **One staff login:** the homepage navigation avoids duplicate Staff Login entries.
 - **English UI, light/dark themes, mobile layouts:** patient tracking works without login or app installation.
-- **Vibration where supported:** optional in-page vibration on compatible devices. **WebKit/iPhone Safari does not provide reliable Web Vibration API support**; iOS background push alerts are not included.
+- **Vibration where supported:** optional in-page vibration on compatible devices. **WebKit/iPhone Safari does not provide reliable Web Vibration API support**; iOS Web Push requires a compatible Home Screen web app; ordinary live tracking does not.
 
 ## 07 · Smart walk-in experience (v2.6–v2.6.3)
 
@@ -168,6 +168,9 @@ flowchart LR
   ADMIN --> FB[(Firebase Auth & Firestore)]
   DESK --> TX[Atomic doctor-lane transactions]
   TX --> FB
+  DESK --> PUSH[Cloudflare notification Worker]
+  PUSH --> D1[(Private D1 subscriptions)]
+  PUSH --> TRACK
   DESK --> QR[Patient QR ticket]
   QR --> TRACK[Patient status page]
   FB --> TRACK
@@ -176,7 +179,7 @@ flowchart LR
   ADMIN --> ARCHIVE
 ```
 
-**Technology:** static HTML/CSS/vanilla JavaScript hosted on GitHub Pages, Firebase Authentication, Cloud Firestore and local SVG QR generation. Patient pages read their ticket via an unpredictable ID in the private URL; **sharing the link shares the patient name, doctor, room and status**. Do not enter diagnoses, prescriptions, ID numbers or other clinical data.
+**Technology:** static HTML/CSS/vanilla JavaScript hosted on GitHub Pages, Firebase Authentication, Cloud Firestore, local SVG QR generation and Cloudflare Workers + D1 for optional Web Push. Patient pages read their ticket via an unpredictable ID in the private URL; **sharing the link shares the patient name, doctor, room and status**. Do not enter diagnoses, prescriptions, ID numbers or other clinical data.
 
 **Performance and security limitations:** browser suspensions, networking and Firebase outages can delay alerts. Visible-page rechecks consume Firestore reads; high-volume concurrency needs load testing. An emulator test suite, operator retention tooling and backup/restore guidance are included; actual deployment validation is still required, and a legal/privacy assessment is essential before processing real patient information.
 
@@ -216,7 +219,8 @@ Node.js 22 is used only by developers running tests. Hospitals and patients use 
 - [x] **v4.0–v4.0.3:** public pricing and subscription interface, compact archives, monthly feedback and loader refinements.
 - [x] **v4.1–v4.1.1:** designated hospital login, plan selection and commercial integration.
 - [x] **Post-v4.1.1 documentation polish:** consistent public navigation and categorized searchable Help.
-- [ ] **Pilot/launch:** independently validated production deployment.
+- [x] **Public notification preview:** opt-in Web Push, queue-scoped reads, 12-device cap, hourly expiry cleanup, patient navbar controls.
+- [ ] **Healthcare pilot/launch:** independently validated production deployment.
 
 **TurnAhead is a queue-management pilot, not a medical record system or appointment-booking product.** Production use requires access/privacy audits, monitoring, backups, retention procedures, a real pilot, and independent security review.
 
