@@ -1,3 +1,20 @@
+# Current TurnAhead deployment and verification
+
+The public preview uses GitHub Pages, Firebase Authentication and Firestore, with an existing Cloudflare Worker and D1 database for optional Web Push. The public notification configuration is enabled; a fresh installation must start disabled until tested. Do not interpret this as certification or authorization to handle real patient data.
+
+## Current release checklist
+
+1. Back up Firestore and test recovery before changes to live data or rules. Use a separate test project or emulator for permission and transaction tests; check the current rules and active staff/owner membership.
+2. Install Node.js 22. Run `npm run check`, `npm test`, the Firestore Rules emulator suite and both Playwright browser suites. Follow the repository workflows for pinned browser dependencies and interface build steps.
+3. Test matching rules in staging before publishing; deploy coordinated application and rules changes only after review. Check the GitHub Pages deployment result.
+4. For optional Web Push, follow [current notification setup](PUSH-NOTIFICATIONS.md). Do not enable a new installation before it passes isolated tests. Do not commit secret credentials or real tracking links.
+5. Use a fictional workspace for an ordinary QR ticket smoke test, including permission, near/call/recall, completion, cleanup, device lock/unlock and reconnection. Confirm public board anonymity, owner-only archives, ticket PDF and responsive layouts. See [exhibition acceptance checklist](EXHIBITION-CHECKLIST.md).
+6. Real hospital use requires its own privacy/retention policy, independent security assessment, monitoring, recovery exercises and real-device load validation. No fixed response or delivery time is guaranteed.
+
+## Historical migration notes
+
+The original release-specific instructions below are archived for reference, not current deployment steps. Do not repeat old migrations on an already-updated installation.
+
 # TurnAhead v2.5.2 · Profile, ticket and PDF rollout
 
 **Status:** source ready for a separate review branch. This release adds self-service staff/owner profile photos, improved print tickets, private patient PDF reports and **optional, not-yet-deployed push notification scaffolding**. The live site stays unchanged until coordinated rollout.

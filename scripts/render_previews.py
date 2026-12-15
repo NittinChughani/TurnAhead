@@ -20,8 +20,13 @@ def fixture(page_name):
     soup=BeautifulSoup((PUB/page_name).read_text(encoding='utf-8'),'html.parser')
     soup.html['data-theme']='dark'
     # Restricted browsers may not navigate local files/localhost; embed exact CSS and logo pixels.
-    for link in soup.select('link[rel="stylesheet"]'):link.decompose()
-    styles=re.sub(r"@import\s+url\([^;]+;",'',(PUB/'styles.css').read_text(encoding='utf-8'))
+    styles=''
+    for link in soup.select('link[rel="stylesheet"]'):
+        href=link.get('href','').split('?')[0]
+        if href.startswith('./') and (PUB/href[2:]).is_file():
+            styles+='\n'+(PUB/href[2:]).read_text(encoding='utf-8')
+        link.decompose()
+    styles=re.sub(r"@import\s+url\([^;]+;",'',styles)
     # The live website loads DM Sans/Manrope from Google Fonts. For offline previews
     # use the available Inter fallback to keep bold numbers and card geometry faithful.
     # A non-sticky header prevents a clipped title when the browser scrolls to a section.
@@ -29,7 +34,7 @@ def fixture(page_name):
     tag=soup.new_tag('style');tag.string=styles;soup.head.append(tag)
     for image in soup.select('img[src^="./assets/"]'):
         source=PUB/image['src'][2:]
-        mime='image/webp' if source.suffix=='.webp' else 'image/png'
+        mime={' .webp'.strip():'image/webp','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'}.get(source.suffix,'image/png')
         image['src']=f'data:{mime};base64,'+base64.b64encode(source.read_bytes()).decode('ascii')
     for script in soup.find_all('script'):script.decompose()
     # Browser-rendered with the repository's actual CSS (not a print/PDF engine).
@@ -87,7 +92,7 @@ with tempfile.TemporaryDirectory(dir=PUB,prefix='preview-fixtures-') as root_tmp
     markup(s,'#history-detail-body',''.join(f'<div class="history-detail-row"><span>{a}</span><strong>{b}</strong></div>' for a,b in rows))
     fixtures['preview-record-detail']=save_fixture(s,'preview-record-detail',tmp)
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-gpu'])
+        browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--disable-gpu'])
         context=browser.new_context(viewport={'width':1440,'height':920},device_scale_factor=1,java_script_enabled=False,color_scheme='dark')
         page=context.new_page()
         # Screenshots are taken from whole DOM elements, never from arbitrary mid-card crops.
@@ -105,7 +110,7 @@ with tempfile.TemporaryDirectory(dir=PUB,prefix='preview-fixtures-') as root_tmp
             locator=page.locator(targets[key]);locator.wait_for(state='visible')
             # Capture marketing's complete navbar + hero as a cohesive full-width section.
             if key=='preview-home':
-                box=page.locator('.hero').bounding_box()
+                box=page.locator('.ta-hero-5e').bounding_box()
                 if not box:raise RuntimeError('Missing home hero')
                 png=page.screenshot(clip={'x':0,'y':0,'width':1440,'height':round(box['y']+box['height'])},animations='disabled')
             else:png=locator.screenshot(animations='disabled')
